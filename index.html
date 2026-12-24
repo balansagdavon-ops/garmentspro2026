@@ -412,10 +412,6 @@ function applyRoleUI() {
 
 var MAIN_SHOP_ID = "MAIN_SHOP_01";
 
-var MAIN_SHOP_ID = "MAIN_SHOP_01";
-
-var MAIN_SHOP_ID = "MAIN_SHOP_01";
-
 async function enterCloudApp() {
   const did = getDeviceID();
   let savedKey = localStorage.getItem('gp2026_key');
@@ -438,103 +434,7 @@ async function enterCloudApp() {
     const remote = await res.json();
     if (remote && remote.settings) {
       cloudDB = Object.assign(cloudDB, remote);
-      cloudDB.accounts = remote.accounts || [{username:"boss",password:"1234",role:"BOSS"}];
-      cloudDB.tela_logs = remote.tela_logs || [];
-      cloudDB.costing_logs = remote.costing_logs || [];
-      cloudDB.shop_logs = remote.shop_logs || [];
-    }
-    if (!cloudDB.accounts || cloudDB.accounts.length === 0) {
-      cloudDB.accounts = [{ username: "boss", password: cloudDB.settings.boss_pin || "1234", role: "BOSS" }];
-      await pushToCloud(MAIN_SHOP_ID);
-    }
-
-    const acc = cloudDB.accounts.find(a => a.username.trim().toLowerCase() === u && a.password === p);
-    if (!acc) {
-      document.getElementById('lockErr').innerText = "Maling Username o Password!";
-      return;
-    }
-
-    session = { shopCode: MAIN_SHOP_ID, role: acc.role, userName: acc.username.toUpperCase() };
-    localStorage.setItem('gp2026_session', JSON.stringify(session));
-    document.getElementById('lockScreen').style.display = 'none';
-    applyRoleUI();
-    renderAll();
-  } catch (e) {
-    document.getElementById('lockErr').innerText = "Connection error. Check internet/data.";
-  }
-}
-
-function renderAccounts() {
-  const tbody = document.getElementById('accountsTableBody');
-  if (!tbody) return;
-  const list = cloudDB.accounts || [{ username: "boss", password: cloudDB.settings.boss_pin || "1234", role: "BOSS" }];
-  tbody.innerHTML = list.map((a, idx) => `<tr>
-    <td><strong>${a.username}</strong></td>
-    <td><input type="text" id="acc-p-${idx}" value="${a.password}" class="num-input" style="width:90px"></td>
-    <td><span class="${a.role==='BOSS'?'badge-boss':'badge-staff'}">${a.role}</span></td>
-    <td style="white-space:nowrap">
-      <button class="btn btn-sm" onclick="updateAccountPass(${idx})">Save</button>
-      ${a.role !== 'BOSS' ? `<button class="btn btn-sm" style="background:#dc2626" onclick="deleteStaffAccount(${idx})">X</button>` : ''}
-    </td>
-  </tr>`).join('');
-}
-
-async function addStaffAccount() {
-  const u = document.getElementById('newStaffUser').value.trim().toLowerCase();
-  const p = document.getElementById('newStaffPass').value.trim();
-  if (!u || !p) return alert("Ilagay ang Username at Password ng tauhan.");
-  if (!cloudDB.accounts) cloudDB.accounts = [{ username: "boss", password: "1234", role: "BOSS" }];
-  if (cloudDB.accounts.some(a => a.username.toLowerCase() === u)) return alert("May ganyan nang Username!");
-  cloudDB.accounts.push({ username: u, password: p, role: "STAFF" });
-  await pushToCloud();
-  document.getElementById('newStaffUser').value = '';
-  document.getElementById('newStaffPass').value = '';
-  alert(`Naidagdag na ang account ni ${u}!`);
-  renderAccounts();
-}
-
-async function updateAccountPass(idx) {
-  const newP = document.getElementById(`acc-p-${idx}`).value.trim();
-  if (!newP) return alert("Hindi pwedeng bakante ang password.");
-  cloudDB.accounts[idx].password = newP;
-  if (cloudDB.accounts[idx].role === 'BOSS') cloudDB.settings.boss_pin = newP;
-  await pushToCloud();
-  alert("Updated na ang Password!");
-  renderAccounts();
-}
-
-async function deleteStaffAccount(idx) {
-  if (!confirm("Burahin ang tauhan account na ito?")) return;
-  cloudDB.accounts.splice(idx, 1);
-  await pushToCloud();
-  renderAccounts();
-}
-
-var MAIN_SHOP_ID = "MAIN_SHOP_01";
-
-async function enterCloudApp() {
-  const did = getDeviceID();
-  let savedKey = localStorage.getItem('gp2026_key');
-  if (!savedKey || savedKey !== expectedKey(did)) {
-    const inp = document.getElementById('licenseInput').value.trim().toUpperCase();
-    if (inp !== expectedKey(did)) {
-      document.getElementById('lockErr').innerText = "Invalid Activation Key!";
-      return;
-    }
-    localStorage.setItem('gp2026_key', inp);
-  }
-
-  const u = document.getElementById('loginUser').value.trim().toLowerCase();
-  const p = document.getElementById('loginPass').value.trim();
-  if (!u || !p) { document.getElementById('lockErr').innerText = "Ilagay ang Username at Password."; return; }
-
-  document.getElementById('lockErr').innerText = "Logging in...";
-  try {
-    const res = await fetch(`${DB_URL}/shops/${MAIN_SHOP_ID}.json`);
-    const remote = await res.json();
-    if (remote && remote.settings) {
-      cloudDB = Object.assign(cloudDB, remote);
-      cloudDB.accounts = remote.accounts || [{username:"boss",password:"1234",role:"BOSS"}];
+      cloudDB.accounts = remote.accounts || [{ username: "boss", password: cloudDB.settings.boss_pin || "1234", role: "BOSS" }];
       cloudDB.tela_logs = remote.tela_logs || [];
       cloudDB.costing_logs = remote.costing_logs || [];
       cloudDB.shop_logs = remote.shop_logs || [];
@@ -579,13 +479,294 @@ async function pullFromCloud() {
     const remote = await res.json();
     if (remote && remote.settings) {
       cloudDB = Object.assign(cloudDB, remote);
-      cloudDB.accounts = remote.accounts || [{username:"boss",password:"1234",role:"BOSS"}];
+      cloudDB.accounts = remote.accounts || [{ username: "boss", password: cloudDB.settings.boss_pin || "1234", role: "BOSS" }];
       cloudDB.tela_logs = remote.tela_logs || [];
       cloudDB.costing_logs = remote.costing_logs || [];
       cloudDB.shop_logs = remote.shop_logs || [];
       renderAll();
     }
   } catch(e) {}
+}
+
+function toggleTelaMode() {
+  const tp = document.getElementById('telaType').value;
+  if (document.getElementById('telaPcsDiv')) document.getElementById('telaPcsDiv').style.display = tp === 'OUT' ? 'block' : 'none';
+}
+
+async function updateTelaPriceQuick() {
+  const newP = parseFloat(document.getElementById('telaPrice').value || 0);
+  if (newP > 0) {
+    cloudDB.settings.tela_price_per_kg = newP;
+    await pushToCloud();
+    renderAll();
+  }
+}
+
+async function saveTela() {
+  const tp = document.getElementById('telaType').value;
+  const raw = document.getElementById('telaKilo').value.trim();
+  const nums = raw ? raw.split(",").map(x => parseFloat(x)).filter(x => !isNaN(x) && x > 0) : [];
+  const pcsVal = parseInt(document.getElementById('telaPcs')?.value || 0);
+  const p = parseFloat(cloudDB.settings.tela_price_per_kg || 220);
+  const dt = document.getElementById('telaDate').value || today;
+  const tm = new Date().toLocaleTimeString('en-US', {hour: '2-digit', minute: '2-digit'});
+
+  if (nums.length === 0 && (tp === 'IN' || pcsVal <= 0)) {
+    return alert("Ilagay ang natimbang na kilo (hal: 15.20).");
+  }
+  if (nums.length > 0) {
+    nums.forEach((k, idx) => {
+      cloudDB.tela_logs.push({
+        date: dt, time: tm, role: session.role, by: session.userName,
+        type: tp, kilo: k, pcs: (idx === 0 && tp === 'OUT') ? pcsVal : 0, price: p, total: k * p
+      });
+    });
+  } else {
+    cloudDB.tela_logs.push({
+      date: dt, time: tm, role: session.role, by: session.userName,
+      type: 'OUT', kilo: 0, pcs: pcsVal, price: p, total: 0
+    });
+  }
+  await pushToCloud();
+  document.getElementById('telaKilo').value = '';
+  if (document.getElementById('telaPcs')) document.getElementById('telaPcs').value = '';
+  renderAll();
+}
+
+async function deleteTelaLog(idx) {
+  if (!confirm("Burahin ang timbang na ito?")) return;
+  cloudDB.tela_logs.splice(idx, 1);
+  await pushToCloud();
+  renderAll();
+}
+
+function exportTelaCSV() {
+  let csv = "Type,Kilo,PCS,Date,Time,By,Price,Total
+";
+  cloudDB.tela_logs.forEach(t => {
+    csv += `${t.type},${t.kilo||0},${t.pcs||0},${t.date},${t.time||''},${t.by||''},${t.price||0},${t.total||0}
+`;
+  });
+  const blob = new Blob([csv], {type: 'text/csv'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `Tela_Inventory_${today}.csv`;
+  a.click();
+}
+
+function calcCosting() {
+  let tp = 0, tl = 0, gs = 0;
+  cloudDB.items.forEach(it => {
+    const q = parseInt(document.querySelector(`.cost-qty[data-id="${it.id}"]`)?.value || 0);
+    const l = q * it.labor_rate;
+    const s = q * (it.pabalik_price !== undefined ? it.pabalik_price : parseFloat((it.sell_price / 12).toFixed(2)));
+    if (document.getElementById(`c-l-${it.id}`)) document.getElementById(`c-l-${it.id}`).innerText = fmt(l);
+    if (document.getElementById(`c-s-${it.id}`)) document.getElementById(`c-s-${it.id}`).innerText = fmt(s);
+    tp += q; tl += l; gs += s;
+  });
+  const ck = parseFloat(document.getElementById('costClothKg')?.value || 0);
+  const cr = parseFloat(document.getElementById('costClothRate')?.value || 0);
+  const clothCost = ck * cr;
+  const totalProd = clothCost + tl;
+  const netInc = gs - totalProd;
+  const incPerPc = tp > 0 ? (netInc / tp) : 0;
+  document.getElementById('cTotalPcs').innerText = tp;
+  document.getElementById('cTotalLabor').innerText = fmt(tl);
+  if (document.getElementById('cClothPrice')) document.getElementById('cClothPrice').innerText = fmt(clothCost);
+  if (document.getElementById('cTotalProd')) document.getElementById('cTotalProd').innerText = fmt(totalProd);
+  if (document.getElementById('cGrossSales')) document.getElementById('cGrossSales').innerText = fmt(gs);
+  if (document.getElementById('cNetProfit')) document.getElementById('cNetProfit').innerText = fmt(netInc);
+  if (document.getElementById('cIncomePerPc')) document.getElementById('cIncomePerPc').innerText = fmt(incPerPc);
+}
+
+async function saveCosting() {
+  const w = document.getElementById('costWorker').value.trim();
+  if (!w) return alert("Ilagay ang pangalan ng mananahi.");
+  let tp = 0, tl = 0, gs = 0, any = false, breakdown = [];
+  document.querySelectorAll('.cost-qty').forEach(inp => {
+    const id = parseInt(inp.dataset.id), q = parseInt(inp.value || 0);
+    if (q > 0) {
+      any = true;
+      const it = cloudDB.items.find(x => x.id === id);
+      it.stock_qty = (it.stock_qty || 0) + q;
+      const subL = q * it.labor_rate;
+      const unitSell = it.pabalik_price !== undefined ? it.pabalik_price : parseFloat((it.sell_price / 12).toFixed(2));
+      tp += q; tl += subL; gs += q * unitSell;
+      breakdown.push({ name: it.name, qty: q, rate: it.labor_rate, total: subL });
+    }
+  });
+  if (!any) return alert("Maglagay ng produced item.");
+  const ck = parseFloat(document.getElementById('costClothKg')?.value || 0);
+  const cr = parseFloat(document.getElementById('costClothRate')?.value || 0);
+  cloudDB.costing_logs.push({ date: document.getElementById('costDate').value || today, role: session.role, by: session.userName, worker: w, pcs: tp, labor: tl, profit: gs - (ck * cr) - tl, breakdown: breakdown });
+  await pushToCloud();
+  alert("Na-save na sa Cloud!");
+  document.getElementById('costWorker').value = '';
+  document.getElementById('costClothKg').value = '0';
+  renderAll();
+}
+
+function calcShop() {
+  let pt = 0, bt = 0;
+  cloudDB.items.forEach(it => {
+    const o = parseInt(document.querySelector(`.s-out[data-id="${it.id}"]`)?.value || 0);
+    const n = parseInt(document.querySelector(`.s-in[data-id="${it.id}"]`)?.value || 0);
+    const pabP = it.pabalik_price !== undefined ? it.pabalik_price : parseFloat((it.sell_price / 12).toFixed(2));
+    const pRow = o * it.sell_price;
+    const bRow = n * pabP;
+    if (document.getElementById(`s-ptot-${it.id}`)) {
+      document.getElementById(`s-ptot-${it.id}`).innerText = fmt(pRow);
+      document.getElementById(`s-btot-${it.id}`).innerText = fmt(bRow);
+    }
+    pt += pRow; bt += bRow;
+  });
+  const c = parseFloat(document.getElementById('shopCashOnhand').value || 0);
+  const tb = bt + c;
+  const v = tb - pt;
+  document.getElementById('sPalabasTotal').innerText = fmt(pt);
+  document.getElementById('sPabalikTotal').innerText = fmt(bt);
+  document.getElementById('sTotalBenta').innerText = fmt(tb);
+  const ve = document.getElementById('sVariance'), vb = document.getElementById('varianceBox');
+  vb.className = 'stat-box';
+  if (v < 0) { ve.innerText = `${fmt(v)} (SHORT)`; vb.classList.add('red'); }
+  else if (v > 0) { ve.innerText = `+${fmt(v)} (OVER)`; vb.classList.add('green'); }
+  else { ve.innerText = `₱0.00 (EXACT)`; }
+}
+
+async function saveShop() {
+  const s = document.getElementById('shopSeller').value.trim() || session.userName;
+  let pt = 0, bt = 0, any = false;
+  cloudDB.items.forEach(it => {
+    const o = parseInt(document.querySelector(`.s-out[data-id="${it.id}"]`)?.value || 0);
+    const n = parseInt(document.querySelector(`.s-in[data-id="${it.id}"]`)?.value || 0);
+    const pabP = it.pabalik_price !== undefined ? it.pabalik_price : parseFloat((it.sell_price / 12).toFixed(2));
+    if (o > 0 || n > 0) {
+      any = true;
+      pt += o * it.sell_price;
+      bt += n * pabP;
+    }
+  });
+  if (!any) return alert("Maglagay ng Palabas o Pabalik.");
+  const c = parseFloat(document.getElementById('shopCashOnhand').value || 0);
+  const tb = bt + c;
+  const v = tb - pt;
+  cloudDB.shop_logs.push({ date: document.getElementById('shopDate').value || today, role: session.role, seller: s, palabas: pt, pabalik: bt, benta: tb, cash: c, variance: v });
+  await pushToCloud();
+  alert("Na-save na sa Cloud!");
+  document.getElementById('shopCashOnhand').value = '0';
+  renderAll();
+}
+
+async function updateItem(id) {
+  const it = cloudDB.items.find(x => x.id === id);
+  it.name = document.getElementById(`en-${id}`).value.trim() || it.name;
+  it.sell_price = parseFloat(document.getElementById(`ep-${id}`).value || 0);
+  it.pabalik_price = parseFloat(document.getElementById(`epab-${id}`).value || 0);
+  it.labor_rate = parseFloat(document.getElementById(`el-${id}`).value || 0);
+  it.stock_qty = parseInt(document.getElementById(`es-${id}`).value || 0);
+  await pushToCloud();
+  alert("Item Updated sa Cloud!");
+  renderAll();
+}
+
+async function resetShopItemsPreset() {
+  if (!confirm("I-load ang 9 Shop Preset Items (Small, Medium, Large, XL, Terno Small/Med/Large, #2, #4)?")) return;
+  cloudDB.items = JSON.parse(JSON.stringify(DEFAULT_ITEMS));
+  await pushToCloud();
+  renderAll();
+}
+
+async function addNewItem() {
+  const n = document.getElementById('newItemName').value.trim();
+  const p = parseFloat(document.getElementById('newItemPrice').value || 0);
+  const l = parseFloat(document.getElementById('newItemLabor').value || 0);
+  const st = parseInt(document.getElementById('newItemStock').value || 0);
+  if (!n) return alert("Ilagay ang Item Name.");
+  const maxId = cloudDB.items.reduce((m, x) => Math.max(m, x.id), 0);
+  cloudDB.items.push({ id: maxId + 1, name: n, sell_price: p, pabalik_price: parseFloat((p/12).toFixed(2)), labor_rate: l, stock_qty: st });
+  await pushToCloud();
+  document.getElementById('newItemName').value = '';
+  document.getElementById('newItemPrice').value = '';
+  document.getElementById('newItemLabor').value = '';
+  document.getElementById('newItemStock').value = '';
+  renderAll();
+}
+
+async function deleteItem(id) {
+  if (!confirm("Burahin ang item na ito?")) return;
+  cloudDB.items = cloudDB.items.filter(x => x.id !== id);
+  await pushToCloud();
+  renderAll();
+}
+
+async function saveGeneralSettings() {
+  cloudDB.settings.shop_name = document.getElementById('setShopName').value.trim() || "GARMENTSPRO SHOP";
+  cloudDB.settings.tela_price_per_kg = parseFloat(document.getElementById('setTelaPrice').value || 220);
+  await pushToCloud();
+  alert("Cloud Settings Saved!");
+  renderAll();
+}
+
+function downloadCloudBackup() {
+  const blob = new Blob([JSON.stringify(cloudDB, null, 2)], {type: 'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `GarmentsPro_Cloud_Backup_${today}.json`;
+  a.click();
+}
+
+async function archiveAndClearTela() {
+  if (!confirm("Sigurado ka ba? Ido-download muna ang Excel/CSV archive bago linisin ang Tela sheet.")) return;
+  exportTelaCSV();
+  cloudDB.tela_logs = [];
+  await pushToCloud();
+  alert("Na-archive na sa CSV at malinis na ang Tela sheet!");
+  renderAll();
+}
+
+function renderAccounts() {
+  const tbody = document.getElementById('accountsTableBody');
+  if (!tbody) return;
+  const list = cloudDB.accounts || [{ username: "boss", password: cloudDB.settings.boss_pin || "1234", role: "BOSS" }];
+  tbody.innerHTML = list.map((a, idx) =>
+    '<tr><td><strong>' + a.username + '</strong></td>' +
+    '<td><input type="text" id="acc-p-' + idx + '" value="' + a.password + '" class="num-input" style="width:90px"></td>' +
+    '<td><span class="' + (a.role==='BOSS'?'badge-boss':'badge-staff') + '">' + a.role + '</span></td>' +
+    '<td style="white-space:nowrap"><button class="btn btn-sm" onclick="updateAccountPass(' + idx + ')">Save</button> ' +
+    (a.role !== 'BOSS' ? '<button class="btn btn-sm" style="background:#dc2626" onclick="deleteStaffAccount(' + idx + ')">X</button>' : '') +
+    '</td></tr>'
+  ).join('');
+}
+
+async function addStaffAccount() {
+  const u = document.getElementById('newStaffUser').value.trim().toLowerCase();
+  const p = document.getElementById('newStaffPass').value.trim();
+  if (!u || !p) return alert("Ilagay ang Username at Password ng tauhan.");
+  if (!cloudDB.accounts) cloudDB.accounts = [{ username: "boss", password: "1234", role: "BOSS" }];
+  if (cloudDB.accounts.some(a => a.username.toLowerCase() === u)) return alert("May ganyan nang Username!");
+  cloudDB.accounts.push({ username: u, password: p, role: "STAFF" });
+  await pushToCloud();
+  document.getElementById('newStaffUser').value = '';
+  document.getElementById('newStaffPass').value = '';
+  alert(`Naidagdag na ang account ni ${u}!`);
+  renderAccounts();
+}
+
+async function updateAccountPass(idx) {
+  const newP = document.getElementById(`acc-p-${idx}`).value.trim();
+  if (!newP) return alert("Hindi pwedeng bakante ang password.");
+  cloudDB.accounts[idx].password = newP;
+  if (cloudDB.accounts[idx].role === 'BOSS') cloudDB.settings.boss_pin = newP;
+  await pushToCloud();
+  alert("Updated na ang Password!");
+  renderAccounts();
+}
+
+async function deleteStaffAccount(idx) {
+  if (!confirm("Burahin ang tauhan account na ito?")) return;
+  cloudDB.accounts.splice(idx, 1);
+  await pushToCloud();
+  renderAccounts();
 }
 
 function renderTelaAudit() {
@@ -606,15 +787,15 @@ function renderTelaAudit() {
   tbody.innerHTML = keys.map(k => {
     const g = groups[k];
     const names = Object.keys(g.users);
-    const listHtml = names.map(n => `<strong>${n}:</strong> ${g.users[n].toFixed(2)} kg`).join('<br>');
+    const listHtml = names.map(n => '<strong>' + n + ':</strong> ' + g.users[n].toFixed(2) + ' kg').join('<br>');
     let status = '';
     if (names.length < 2) status = '<span style="color:#d97706;font-weight:bold">Waiting for 2nd Tauhan</span>';
     else {
       const vals = names.map(n => g.users[n]);
       const diff = Math.max(...vals) - Math.min(...vals);
-      status = diff < 0.01 ? '<span style="color:#16a34a;font-weight:bold">MATCH (TUGMA)</span>' : `<span style="color:#dc2626;font-weight:bold">DISCREPANCY (${diff.toFixed(2)} kg diff)</span>`;
+      status = diff < 0.01 ? '<span style="color:#16a34a;font-weight:bold">MATCH (TUGMA)</span>' : '<span style="color:#dc2626;font-weight:bold">DISCREPANCY (' + diff.toFixed(2) + ' kg diff)</span>';
     }
-    return `<tr><td><strong>${g.date}</strong><br><span class="${g.type==='IN'?'badge-in':'badge-out'}">${g.type}</span></td><td>${listHtml}</td><td>${status}</td></tr>`;
+    return '<tr><td><strong>' + g.date + '</strong><br><span>' + g.type + '</span></td><td>' + listHtml + '</td><td>' + status + '</td></tr>';
   }).join('');
 }
 
@@ -625,14 +806,14 @@ function renderAudit() {
     ab.innerHTML = cloudDB.items.map(it => {
       const a = parseInt(document.querySelector(`.aud-act[data-id="${it.id}"]`)?.value || 0);
       const diff = a - (it.stock_qty || 0);
-      const st = diff === 0 ? '<span style="color:#16a34a;font-weight:bold">TUGMA</span>' : `<span style="color:#dc2626;font-weight:bold">${diff>0?'+':''}${diff}</span>`;
-      return `<tr><td><strong>${it.name}</strong></td><td>${it.stock_qty||0}</td><td><input type="number" min="0" value="${a}" class="num-input aud-act" data-id="${it.id}" oninput="renderAudit()"></td><td>${st}</td></tr>`;
+      const st = diff === 0 ? '<span style="color:#16a34a;font-weight:bold">TUGMA</span>' : '<span style="color:#dc2626;font-weight:bold">' + (diff>0?'+':'') + diff + '</span>';
+      return '<tr><td><strong>' + it.name + '</strong></td><td>' + (it.stock_qty||0) + '</td><td><input type="number" min="0" value="' + a + '" class="num-input aud-act" data-id="' + it.id + '" oninput="renderAudit()"></td><td>' + st + '</td></tr>';
     }).join('');
   }
   const sb = document.getElementById('shopAuditBody');
   if (sb) {
     sb.innerHTML = cloudDB.shop_logs.slice().reverse().map(s =>
-      `<tr><td>${s.date}</td><td><strong>${s.seller}</strong></td><td>${fmt(s.benta)}</td><td>${fmt(s.cash)}</td><td style="font-weight:bold;color:${s.variance<0?'#dc2626':'#16a34a'}">${s.variance===0?'EXACT':fmt(s.variance)}</td></tr>`
+      '<tr><td>' + s.date + '</td><td><strong>' + s.seller + '</strong></td><td>' + fmt(s.benta) + '</td><td>' + fmt(s.cash) + '</td><td style="font-weight:bold;color:' + (s.variance<0?'#dc2626':'#16a34a') + '">' + (s.variance===0?'EXACT':fmt(s.variance)) + '</td></tr>'
     ).join('');
   }
 }
@@ -646,6 +827,9 @@ function renderAll() {
   if (document.getElementById('setTelaPrice')) document.getElementById('setTelaPrice').value = cloudDB.settings.tela_price_per_kg || 220;
 
   if (!document.getElementById('telaDate').value) document.getElementById('telaDate').value = today;
+  if (document.getElementById('costDate') && !document.getElementById('costDate').value) document.getElementById('costDate').value = today;
+  if (document.getElementById('shopDate') && !document.getElementById('shopDate').value) document.getElementById('shopDate').value = today;
+
   const mFilter = document.getElementById('telaMonthFilter') ? document.getElementById('telaMonthFilter').value : '';
   const visibleTela = mFilter ? cloudDB.tela_logs.filter(t => (t.date||'').startsWith(mFilter)) : cloudDB.tela_logs;
   let inKg = 0, outKg = 0, outPcs = 0;
@@ -655,7 +839,7 @@ function renderAll() {
   });
   let remKg = inKg - outKg;
   document.getElementById('telaTotalInKg').innerText = inKg.toFixed(2) + ' kg';
-  document.getElementById('telaTotalOutKg').innerText = outPcs > 0 ? `${outKg.toFixed(2)} kg (${outPcs} pcs)` : `${outKg.toFixed(2)} kg`;
+  document.getElementById('telaTotalOutKg').innerText = outPcs > 0 ? outKg.toFixed(2) + ' kg (' + outPcs + ' pcs)' : outKg.toFixed(2) + ' kg';
   document.getElementById('telaRemKg').innerText = remKg.toFixed(2) + ' kg';
   document.getElementById('telaRemPrice').innerText = fmt(remKg * (cloudDB.settings.tela_price_per_kg || 220));
 
@@ -664,35 +848,35 @@ function renderAll() {
   const outLogs = indexedLogs.filter(t => t.type === 'OUT');
 
   document.getElementById('telaInBody').innerHTML = inLogs.map(t =>
-    `<tr><td><strong>${parseFloat(t.kilo).toFixed(2)}</strong></td><td>${t.date}<br><small style="color:#64748b">${t.time||''}</small></td><td><span class="${t.role==='BOSS'?'badge-boss':'badge-staff'}">${t.by||'-'}</span></td>${isBoss?`<td><button class="btn btn-sm" style="background:#dc2626;padding:3px 7px" onclick="deleteTelaLog(${t._idx})">X</button></td>`:''}</tr>`
+    '<tr><td><strong>' + parseFloat(t.kilo).toFixed(2) + '</strong></td><td>' + t.date + '<br><small style="color:#64748b">' + (t.time||'') + '</small></td><td><span class="' + (t.role==='BOSS'?'badge-boss':'badge-staff') + '">' + (t.by||'-') + '</span></td>' + (isBoss ? '<td><button class="btn btn-sm" style="background:#dc2626;padding:3px 7px" onclick="deleteTelaLog(' + t._idx + ')">X</button></td>' : '') + '</tr>'
   ).join('');
 
   document.getElementById('telaOutBody').innerHTML = outLogs.map(t =>
-    `<tr><td><strong>${parseFloat(t.kilo||0).toFixed(2)}</strong></td><td>${t.pcs ? t.pcs + ' pcs' : '-'}</td><td>${t.date}<br><small style="color:#64748b">${t.time||''}</small></td><td><span class="${t.role==='BOSS'?'badge-boss':'badge-staff'}">${t.by||'-'}</span></td>${isBoss?`<td><button class="btn btn-sm" style="background:#dc2626;padding:3px 7px" onclick="deleteTelaLog(${t._idx})">X</button></td>`:''}</tr>`
+    '<tr><td><strong>' + parseFloat(t.kilo||0).toFixed(2) + '</strong></td><td>' + (t.pcs ? t.pcs + ' pcs' : '-') + '</td><td>' + t.date + '<br><small style="color:#64748b">' + (t.time||'') + '</small></td><td><span class="' + (t.role==='BOSS'?'badge-boss':'badge-staff') + '">' + (t.by||'-') + '</span></td>' + (isBoss ? '<td><button class="btn btn-sm" style="background:#dc2626;padding:3px 7px" onclick="deleteTelaLog(' + t._idx + ')">X</button></td>' : '') + '</tr>'
   ).join('');
 
   document.getElementById('costingItemsBody').innerHTML = cloudDB.items.map(it =>
-    `<tr><td><strong>${it.name}</strong></td><td><input type="number" min="0" value="0" class="num-input cost-qty" data-id="${it.id}" oninput="calcCosting()"></td><td>${fmt(it.labor_rate)}</td><td id="c-l-${it.id}">₱0</td>${isBoss?`<td id="c-s-${it.id}">₱0</td>`:''}</tr>`
+    '<tr><td><strong>' + it.name + '</strong></td><td><input type="number" min="0" value="0" class="num-input cost-qty" data-id="' + it.id + '" oninput="calcCosting()"></td><td>' + fmt(it.labor_rate) + '</td><td id="c-l-' + it.id + '">₱0</td>' + (isBoss ? '<td id="c-s-' + it.id + '">₱0</td>' : '') + '</tr>'
   ).join('');
   calcCosting();
 
   document.getElementById('costingHistoryBody').innerHTML = cloudDB.costing_logs.map((c, idx) => Object.assign({}, c, {_idx: idx})).filter(c => isBoss || (c.worker && session && c.worker.trim().toLowerCase() === session.userName.trim().toLowerCase())).reverse().map(c =>
-    `<tr><td>${c.date}</td><td><strong>${c.worker}</strong><br><small style="color:#64748b">${c.by||'-'}</small></td><td>${c.pcs}</td><td style="color:#ea580c;font-weight:bold">${fmt(c.labor)}</td>${isBoss?`<td style="color:#16a34a;font-weight:bold">${fmt(c.profit)}</td>`:''}<td><button class="btn btn-sm" style="background:#1e3a8a;padding:4px 8px" onclick="openPayslip(${c._idx})">Resibo</button> ${isBoss?`<button class="btn btn-sm" style="background:#dc2626;padding:4px 8px" onclick="deleteCostingLog(${c._idx})">X</button>`:''}</td></tr>`
+    '<tr><td>' + c.date + '</td><td><strong>' + c.worker + '</strong><br><small style="color:#64748b">' + (c.by||'-') + '</small></td><td>' + c.pcs + '</td><td style="color:#ea580c;font-weight:bold">' + fmt(c.labor) + '</td>' + (isBoss ? '<td style="color:#16a34a;font-weight:bold">' + fmt(c.profit) + '</td>' : '') + '<td><button class="btn btn-sm" style="background:#1e3a8a;padding:4px 8px" onclick="openPayslip(' + c._idx + ')">Resibo</button> ' + (isBoss ? '<button class="btn btn-sm" style="background:#dc2626;padding:4px 8px" onclick="deleteCostingLog(' + c._idx + ')">X</button>' : '') + '</td></tr>'
   ).join('');
 
   document.getElementById('shopItemsBody').innerHTML = cloudDB.items.map(it => {
     const pabP = it.pabalik_price !== undefined ? it.pabalik_price : parseFloat((it.sell_price / 12).toFixed(2));
-    return `<tr><td><strong>${it.name}</strong></td><td><input type="number" min="0" value="0" class="num-input s-out" data-id="${it.id}" oninput="calcShop()"></td><td>${fmt(it.sell_price)}</td><td id="s-ptot-${it.id}">₱0.00</td><td><input type="number" min="0" value="0" class="num-input s-in" data-id="${it.id}" oninput="calcShop()"></td><td>${fmt(pabP)}</td><td id="s-btot-${it.id}">₱0.00</td></tr>`;
+    return '<tr><td><strong>' + it.name + '</strong></td><td><input type="number" min="0" value="0" class="num-input s-out" data-id="' + it.id + '" oninput="calcShop()"></td><td>' + fmt(it.sell_price) + '</td><td id="s-ptot-' + it.id + '">₱0.00</td><td><input type="number" min="0" value="0" class="num-input s-in" data-id="' + it.id + '" oninput="calcShop()"></td><td>' + fmt(pabP) + '</td><td id="s-btot-' + it.id + '">₱0.00</td></tr>';
   }).join('');
   calcShop();
 
   document.getElementById('shopHistoryBody').innerHTML = cloudDB.shop_logs.slice().reverse().map(s =>
-    `<tr><td>${s.date}</td><td><span class="${s.role==='BOSS'?'badge-boss':'badge-staff'}">${s.seller}</span></td><td>${fmt(s.palabas)}</td><td>${fmt(s.pabalik)}</td><td><strong>${fmt(s.benta)}</strong></td><td>${fmt(s.cash)}</td><td style="font-weight:bold;color:${s.variance<0?'#dc2626':'#16a34a'}">${s.variance===0?'EXACT':fmt(s.variance)}</td></tr>`
+    '<tr><td>' + s.date + '</td><td><span class="' + (s.role==='BOSS'?'badge-boss':'badge-staff') + '">' + s.seller + '</span></td><td>' + fmt(s.palabas) + '</td><td>' + fmt(s.pabalik) + '</td><td><strong>' + fmt(s.benta) + '</strong></td><td>' + fmt(s.cash) + '</td><td style="font-weight:bold;color:' + (s.variance<0?'#dc2626':'#16a34a') + '">' + (s.variance===0?'EXACT':fmt(s.variance)) + '</td></tr>'
   ).join('');
 
   document.getElementById('settingsItemsBody').innerHTML = cloudDB.items.map(it => {
     const pabP = it.pabalik_price !== undefined ? it.pabalik_price : parseFloat((it.sell_price / 12).toFixed(2));
-    return `<tr><td><input type="text" id="en-${it.id}" value="${it.name}" style="margin:0;padding:6px;min-width:130px"></td><td><input type="number" step="0.01" id="ep-${it.id}" value="${it.sell_price}" class="num-input"></td><td><input type="number" step="0.01" id="epab-${it.id}" value="${pabP}" class="num-input"></td><td><input type="number" step="0.01" id="el-${it.id}" value="${it.labor_rate}" class="num-input"></td><td><input type="number" id="es-${it.id}" value="${it.stock_qty}" class="num-input"></td><td style="white-space:nowrap"><button class="btn btn-sm" onclick="updateItem(${it.id})">Save</button> <button class="btn btn-sm" style="background:#dc2626" onclick="deleteItem(${it.id})">X</button></td></tr>`;
+    return '<tr><td><input type="text" id="en-' + it.id + '" value="' + it.name + '" style="margin:0;padding:6px;min-width:130px"></td><td><input type="number" step="0.01" id="ep-' + it.id + '" value="' + it.sell_price + '" class="num-input"></td><td><input type="number" step="0.01" id="epab-' + it.id + '" value="' + pabP + '" class="num-input"></td><td><input type="number" step="0.01" id="el-' + it.id + '" value="' + it.labor_rate + '" class="num-input"></td><td><input type="number" id="es-' + it.id + '" value="' + it.stock_qty + '" class="num-input"></td><td style="white-space:nowrap"><button class="btn btn-sm" onclick="updateItem(' + it.id + ')">Save</button> <button class="btn btn-sm" style="background:#dc2626" onclick="deleteItem(' + it.id + ')">X</button></td></tr>';
   }).join('');
 
   renderAudit();
@@ -725,7 +909,7 @@ function openPayslip(idx) {
   document.getElementById('psTotalSahod').innerText = fmt(c.labor);
   const items = c.breakdown && c.breakdown.length > 0 ? c.breakdown : [{ name: 'Total Production', qty: c.pcs, rate: 0, total: c.labor }];
   document.getElementById('psItemsBody').innerHTML = items.map(x =>
-    `<tr><td style="padding:4px;border-bottom:1px solid #e2e8f0">${x.name}${x.rate ? ` (@₱${x.rate})` : ''}</td><td style="padding:4px;text-align:center;border-bottom:1px solid #e2e8f0">${x.qty}</td><td style="padding:4px;text-align:right;border-bottom:1px solid #e2e8f0"><strong>${fmt(x.total)}</strong></td></tr>`
+    '<tr><td style="padding:4px;border-bottom:1px solid #e2e8f0">' + x.name + (x.rate ? ' (@₱' + x.rate + ')' : '') + '</td><td style="padding:4px;text-align:center;border-bottom:1px solid #e2e8f0">' + x.qty + '</td><td style="padding:4px;text-align:right;border-bottom:1px solid #e2e8f0"><strong>' + fmt(x.total) + '</strong></td></tr>'
   ).join('');
   document.getElementById('payslipModal').style.display = 'flex';
 }
@@ -753,7 +937,7 @@ function downloadPayslipImg() {
   let y = 176;
   items.forEach(it => {
     ctx.fillStyle = '#1e293b'; ctx.font = '14px sans-serif';
-    ctx.fillText(`${it.name} (${it.qty} pcs)`, 30, y);
+    ctx.fillText(it.name + ' (' + it.qty + ' pcs)', 30, y);
     ctx.textAlign = 'right';
     ctx.fillText(fmt(it.total), 450, y);
     ctx.textAlign = 'left';
@@ -767,41 +951,13 @@ function downloadPayslipImg() {
   ctx.fillText(fmt(c.labor), 450, y);
   const a = document.createElement('a');
   a.href = canvas.toDataURL('image/png');
-  a.download = `Payslip_${c.worker}_${c.date}.png`;
+  a.download = 'Payslip_' + c.worker + '_' + c.date + '.png';
   a.click();
 }
 
 initLockScreen();
 setInterval(() => { if(!session) return; if(document.activeElement && ["INPUT","SELECT"].includes(document.activeElement.tagName)) return; let dirty=false; document.querySelectorAll(".cost-qty,.s-out,.s-in").forEach(i=>{if(parseInt(i.value||0)>0)dirty=true;}); if(!dirty) pullFromCloud(); }, 15000);
 </script>
-<div id="payslipModal" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,.85);z-index:99999;justify-content:center;align-items:center;padding:16px">
-  <div style="background:#fff;border-radius:12px;width:100%;max-width:380px;padding:18px;box-shadow:0 10px 25px rgba(0,0,0,.3)">
-    <div id="payslipCaptureArea" style="background:#fff;padding:16px;border:2px dashed #94a3b8;border-radius:8px;color:#0f172a">
-      <div style="text-align:center;border-bottom:1px solid #cbd5e1;padding-bottom:8px;margin-bottom:10px">
-        <strong id="psShopName" style="font-size:1.1rem;color:#1e3a8a;display:block">GARMENTSPRO SHOP</strong>
-        <small style="color:#64748b;font-weight:700;letter-spacing:1px">PAYSLIP / RESIBO NG SAHOD</small>
-      </div>
-      <div style="font-size:.85rem;margin-bottom:10px;line-height:1.5">
-        <div><strong>Mananahi:</strong> <span id="psWorker"></span></div>
-        <div><strong>Petsa:</strong> <span id="psDate"></span></div>
-        <div><strong>Encoded By:</strong> <span id="psBy"></span></div>
-      </div>
-      <table style="width:100%;border-collapse:collapse;font-size:.82rem;margin-bottom:10px">
-        <thead>
-          <tr style="background:#f1f5f9"><th style="padding:5px;text-align:left">Item</th><th style="padding:5px;text-align:center">PCS</th><th style="padding:5px;text-align:right">Amount</th></tr>
-        </thead>
-        <tbody id="psItemsBody"></tbody>
-      </table>
-      <div style="border-top:2px solid #0f172a;padding-top:8px;display:flex;justify-content:space-between;align-items:center">
-        <strong style="font-size:.95rem">TOTAL SAHOD:</strong>
-        <strong id="psTotalSahod" style="font-size:1.25rem;color:#16a34a">₱0.00</strong>
-      </div>
-    </div>
-    <div style="display:flex;gap:8px;margin-top:12px">
-      <button class="btn btn-sm" style="flex:1;background:#16a34a" onclick="downloadPayslipImg()">Download Image</button>
-      <button class="btn btn-sm" style="flex:1;background:#475569" onclick="closePayslip()">Close</button>
-    </div>
-  </div>
-</div>
+<div id="payslipModal" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,.85);z-index:99999;justify-content:center;align-items:center;padding:16px"><div style="background:#fff;border-radius:12px;width:100%;max-width:380px;padding:18px;box-shadow:0 10px 25px rgba(0,0,0,.3)"><div id="payslipCaptureArea" style="background:#fff;padding:16px;border:2px dashed #94a3b8;border-radius:8px;color:#0f172a"><div style="text-align:center;border-bottom:1px solid #cbd5e1;padding-bottom:8px;margin-bottom:10px"><strong id="psShopName" style="font-size:1.1rem;color:#1e3a8a;display:block">GARMENTSPRO SHOP</strong><small style="color:#64748b;font-weight:700;letter-spacing:1px">PAYSLIP / RESIBO NG SAHOD</small></div><div style="font-size:.85rem;margin-bottom:10px;line-height:1.5"><div><strong>Mananahi:</strong> <span id="psWorker"></span></div><div><strong>Petsa:</strong> <span id="psDate"></span></div><div><strong>Encoded By:</strong> <span id="psBy"></span></div></div><table style="width:100%;border-collapse:collapse;font-size:.82rem;margin-bottom:10px"><thead><tr style="background:#f1f5f9"><th style="padding:5px;text-align:left">Item</th><th style="padding:5px;text-align:center">PCS</th><th style="padding:5px;text-align:right">Amount</th></tr></thead><tbody id="psItemsBody"></tbody></table><div style="border-top:2px solid #0f172a;padding-top:8px;display:flex;justify-content:space-between;align-items:center"><strong style="font-size:.95rem">TOTAL SAHOD:</strong><strong id="psTotalSahod" style="font-size:1.25rem;color:#16a34a">₱0.00</strong></div></div><div style="display:flex;gap:8px;margin-top:12px"><button class="btn btn-sm" style="flex:1;background:#16a34a" onclick="downloadPayslipImg()">Download Image</button><button class="btn btn-sm" style="flex:1;background:#475569" onclick="closePayslip()">Close</button></div></div></div>
 </body>
 </html>
