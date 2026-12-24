@@ -475,21 +475,44 @@ async function archiveAndClearTela() {
   renderAll();
 }
 
-function el(tag, cls, html) {
-  return '<' + tag + (cls ? ' class="' + cls + '"' : '') + '>' + html + '<' + '/' + tag + '>';
+
+function mk(tag, props, children) {
+  const e = document.createElement(tag);
+  if (props) Object.assign(e, props);
+  if (children) {
+    (Array.isArray(children) ? children : [children]).forEach(c => {
+      if (typeof c === 'string' || typeof c === 'number') e.appendChild(document.createTextNode(c));
+      else if (c) e.appendChild(c);
+    });
+  }
+  return e;
 }
 
 function renderAccounts() {
   const tbody = document.getElementById('accountsTableBody');
   if (!tbody) return;
+  tbody.innerHTML = '';
   const list = cloudDB.accounts || [{ username: "boss", password: "1234", role: "BOSS" }];
-  tbody.innerHTML = list.map((a, idx) => {
-    const passBox = '<input type="text" id="acc-p-' + idx + '" value="' + a.password + '" class="num-input" style="width:90px">';
-    const badge = el('span', a.role==='BOSS'?'badge-boss':'badge-staff', a.role);
-    const saveBtn = '<button class="btn btn-sm" onclick="updateAccountPass(' + idx + ')">Save</button>';
-    const delBtn = a.role !== 'BOSS' ? ' <button class="btn btn-sm" style="background:#dc2626" onclick="deleteStaffAccount(' + idx + ')">X</button>' : '';
-    return el('tr', '', el('td', '', el('strong', '', a.username)) + el('td', '', passBox) + el('td', '', badge) + el('td', '', saveBtn + delBtn));
-  }).join('');
+  list.forEach((a, idx) => {
+    const inp = mk('input', { type: 'text', id: 'acc-p-' + idx, value: a.password, className: 'num-input' });
+    inp.style.width = '90px';
+    const badge = mk('span', { className: a.role === 'BOSS' ? 'badge-boss' : 'badge-staff', innerText: a.role });
+    const saveBtn = mk('button', { className: 'btn btn-sm', innerText: 'Save', onclick: () => updateAccountPass(idx) });
+    const actTd = mk('td', {}, [saveBtn]);
+    actTd.style.whiteSpace = 'nowrap';
+    if (a.role !== 'BOSS') {
+      actTd.appendChild(document.createTextNode(' '));
+      const delBtn = mk('button', { className: 'btn btn-sm', innerText: 'X', onclick: () => deleteStaffAccount(idx) });
+      delBtn.style.background = '#dc2626';
+      actTd.appendChild(delBtn);
+    }
+    tbody.appendChild(mk('tr', {}, [
+      mk('td', {}, [mk('strong', { innerText: a.username })]),
+      mk('td', {}, [inp]),
+      mk('td', {}, [badge]),
+      actTd
+    ]));
+  });
 }
 
 async function addStaffAccount() {
@@ -525,6 +548,7 @@ async function deleteStaffAccount(idx) {
 function renderAudit() {
   const tbody = document.getElementById('telaAuditTableBody');
   if (tbody) {
+    tbody.innerHTML = '';
     const groups = {};
     cloudDB.tela_logs.forEach(t => {
       const key = t.date + '__' + t.type;
@@ -533,28 +557,72 @@ function renderAudit() {
       groups[key].users[user] = (groups[key].users[user] || 0) + parseFloat(t.kilo || 0);
     });
     const keys = Object.keys(groups).sort().reverse();
-    tbody.innerHTML = keys.length === 0 ? el('tr', '', '<' + 'td colspan="3" style="text-align:center;color:#64748b">Wala pang Tela record.<' + '/td>') : keys.map(k => {
-      const g = groups[k], names = Object.keys(g.users);
-      const listHtml = names.map(n => el('strong', '', n + ': ') + g.users[n].toFixed(2) + ' kg').join('<' + 'br>');
-      let status = names.length < 2 ? 'Waiting for 2nd Tauhan' : (Math.max(...names.map(n=>g.users[n])) - Math.min(...names.map(n=>g.users[n])) < 0.01 ? 'MATCH (TUGMA)' : 'DISCREPANCY');
-      return el('tr', '', el('td', '', el('strong', '', g.date) + '<' + 'br>' + g.type) + el('td', '', listHtml) + el('td', '', status));
-    }).join('');
+    if (keys.length === 0) {
+      const td = mk('td', { colSpan: 3, innerText: 'Wala pang Tela record.' });
+      td.style.textAlign = 'center'; td.style.color = '#64748b';
+      tbody.appendChild(mk('tr', {}, [td]));
+    } else {
+      keys.forEach(k => {
+        const g = groups[k], names = Object.keys(g.users);
+        const userTd = mk('td', {});
+        names.forEach((n, i) => {
+          if (i > 0) userTd.appendChild(mk('br'));
+          userTd.appendChild(mk('strong', { innerText: n + ': ' }));
+          userTd.appendChild(document.createTextNode(g.users[n].toFixed(2) + ' kg'));
+        });
+        let stText = 'Waiting for 2nd Tauhan', stColor = '#d97706';
+        if (names.length >= 2) {
+          const vals = names.map(n => g.users[n]);
+          const diff = Math.max(...vals) - Math.min(...vals);
+          if (diff < 0.01) { stText = 'MATCH (TUGMA)'; stColor = '#16a34a'; }
+          else { stText = 'DISCREPANCY (' + diff.toFixed(2) + ' kg)'; stColor = '#dc2626'; }
+        }
+        const stTd = mk('td', { innerText: stText });
+        stTd.style.fontWeight = 'bold'; stTd.style.color = stColor;
+        tbody.appendChild(mk('tr', {}, [
+          mk('td', {}, [mk('strong', { innerText: g.date }), mk('br'), g.type]),
+          userTd,
+          stTd
+        ]));
+      });
+    }
   }
+
   const ab = document.getElementById('auditTableBody');
   if (ab) {
-    ab.innerHTML = cloudDB.items.map(it => {
-      const aInp = document.querySelector('.aud-act[data-id="' + it.id + '"]');
-      const a = parseInt(aInp ? aInp.value || 0 : 0);
+    const prevVals = {};
+    ab.querySelectorAll('.aud-act').forEach(i => prevVals[i.dataset.id] = i.value);
+    ab.innerHTML = '';
+    cloudDB.items.forEach(it => {
+      const a = parseInt(prevVals[it.id] || 0);
       const diff = a - (it.stock_qty || 0);
-      const actBox = '<' + 'input type="number" min="0" value="' + a + '" class="num-input aud-act" data-id="' + it.id + '" oninput="renderAudit()">';
-      return el('tr', '', el('td', '', el('strong', '', it.name)) + el('td', '', it.stock_qty||0) + el('td', '', actBox) + el('td', '', diff === 0 ? 'TUGMA' : ((diff>0?'+':'') + diff)));
-    }).join('');
+      const inp = mk('input', { type: 'number', min: 0, value: a, className: 'num-input aud-act', oninput: () => renderAudit() });
+      inp.dataset.id = it.id;
+      const diffTd = mk('td', { innerText: diff === 0 ? 'TUGMA' : ((diff > 0 ? '+' : '') + diff) });
+      diffTd.style.fontWeight = 'bold'; diffTd.style.color = diff === 0 ? '#16a34a' : '#dc2626';
+      ab.appendChild(mk('tr', {}, [
+        mk('td', {}, [mk('strong', { innerText: it.name })]),
+        mk('td', {}, [String(it.stock_qty || 0)]),
+        mk('td', {}, [inp]),
+        diffTd
+      ]));
+    });
   }
+
   const sb = document.getElementById('shopAuditBody');
   if (sb) {
-    sb.innerHTML = cloudDB.shop_logs.slice().reverse().map(s =>
-      el('tr', '', el('td', '', s.date) + el('td', '', el('strong', '', s.seller)) + el('td', '', fmt(s.benta)) + el('td', '', fmt(s.cash)) + el('td', '', s.variance===0?'EXACT':fmt(s.variance)))
-    ).join('');
+    sb.innerHTML = '';
+    cloudDB.shop_logs.slice().reverse().forEach(s => {
+      const vTd = mk('td', { innerText: s.variance === 0 ? 'EXACT' : fmt(s.variance) });
+      vTd.style.fontWeight = 'bold'; vTd.style.color = s.variance < 0 ? '#dc2626' : '#16a34a';
+      sb.appendChild(mk('tr', {}, [
+        mk('td', {}, [s.date]),
+        mk('td', {}, [mk('strong', { innerText: s.seller })]),
+        mk('td', {}, [fmt(s.benta)]),
+        mk('td', {}, [fmt(s.cash)]),
+        vTd
+      ]));
+    });
   }
 }
 
@@ -584,50 +652,140 @@ function renderAll() {
   document.getElementById('telaRemPrice').innerText = fmt(remKg * (cloudDB.settings.tela_price_per_kg || 220));
 
   const indexedLogs = cloudDB.tela_logs.map((t, idx) => Object.assign({}, t, {_idx: idx})).filter(t => !mFilter || (t.date||'').startsWith(mFilter)).reverse();
-  document.getElementById('telaInBody').innerHTML = indexedLogs.filter(t => t.type === 'IN').map(t => {
-    const del = isBoss ? el('td', '', '<' + 'button class="btn btn-sm" style="background:#dc2626;padding:3px 7px" onclick="deleteTelaLog(' + t._idx + ')">X<' + '/button>') : '';
-    return el('tr', '', el('td', '', el('strong', '', parseFloat(t.kilo).toFixed(2))) + el('td', '', t.date + '<' + 'br>' + (t.time||'')) + el('td', '', el('span', t.role==='BOSS'?'badge-boss':'badge-staff', t.by||'-')) + del);
-  }).join('');
+  const inBody = document.getElementById('telaInBody');
+  inBody.innerHTML = '';
+  indexedLogs.filter(t => t.type === 'IN').forEach(t => {
+    const row = [
+      mk('td', {}, [mk('strong', { innerText: parseFloat(t.kilo).toFixed(2) })]),
+      mk('td', {}, [t.date, mk('br'), t.time || '']),
+      mk('td', {}, [mk('span', { className: t.role === 'BOSS' ? 'badge-boss' : 'badge-staff', innerText: t.by || '-' })])
+    ];
+    if (isBoss) {
+      const btn = mk('button', { className: 'btn btn-sm', innerText: 'X', onclick: () => deleteTelaLog(t._idx) });
+      btn.style.background = '#dc2626'; btn.style.padding = '3px 7px';
+      row.push(mk('td', {}, [btn]));
+    }
+    inBody.appendChild(mk('tr', {}, row));
+  });
 
-  document.getElementById('telaOutBody').innerHTML = indexedLogs.filter(t => t.type === 'OUT').map(t => {
-    const del = isBoss ? el('td', '', '<' + 'button class="btn btn-sm" style="background:#dc2626;padding:3px 7px" onclick="deleteTelaLog(' + t._idx + ')">X<' + '/button>') : '';
-    return el('tr', '', el('td', '', el('strong', '', parseFloat(t.kilo||0).toFixed(2))) + el('td', '', t.pcs ? t.pcs + ' pcs' : '-') + el('td', '', t.date + '<' + 'br>' + (t.time||'')) + el('td', '', el('span', t.role==='BOSS'?'badge-boss':'badge-staff', t.by||'-')) + del);
-  }).join('');
+  const outBody = document.getElementById('telaOutBody');
+  outBody.innerHTML = '';
+  indexedLogs.filter(t => t.type === 'OUT').forEach(t => {
+    const row = [
+      mk('td', {}, [mk('strong', { innerText: parseFloat(t.kilo||0).toFixed(2) })]),
+      mk('td', {}, [t.pcs ? t.pcs + ' pcs' : '-']),
+      mk('td', {}, [t.date, mk('br'), t.time || '']),
+      mk('td', {}, [mk('span', { className: t.role === 'BOSS' ? 'badge-boss' : 'badge-staff', innerText: t.by || '-' })])
+    ];
+    if (isBoss) {
+      const btn = mk('button', { className: 'btn btn-sm', innerText: 'X', onclick: () => deleteTelaLog(t._idx) });
+      btn.style.background = '#dc2626'; btn.style.padding = '3px 7px';
+      row.push(mk('td', {}, [btn]));
+    }
+    outBody.appendChild(mk('tr', {}, row));
+  });
 
-  document.getElementById('costingItemsBody').innerHTML = cloudDB.items.map(it => {
-    const qBox = '<' + 'input type="number" min="0" value="0" class="num-input cost-qty" data-id="' + it.id + '" oninput="calcCosting()">';
-    return el('tr', '', el('td', '', el('strong', '', it.name)) + el('td', '', qBox) + el('td', '', fmt(it.labor_rate)) + '<' + 'td id="c-l-' + it.id + '">₱0<' + '/td>' + '<' + 'td id="c-s-' + it.id + '">₱0<' + '/td>');
-  }).join('');
+  const cBody = document.getElementById('costingItemsBody');
+  cBody.innerHTML = '';
+  cloudDB.items.forEach(it => {
+    const qInp = mk('input', { type: 'number', min: 0, value: 0, className: 'num-input cost-qty', oninput: () => calcCosting() });
+    qInp.dataset.id = it.id;
+    cBody.appendChild(mk('tr', {}, [
+      mk('td', {}, [mk('strong', { innerText: it.name })]),
+      mk('td', {}, [qInp]),
+      mk('td', {}, [fmt(it.labor_rate)]),
+      mk('td', { id: 'c-l-' + it.id, innerText: '₱0' }),
+      mk('td', { id: 'c-s-' + it.id, innerText: '₱0' })
+    ]));
+  });
   calcCosting();
 
-  document.getElementById('costingHistoryBody').innerHTML = cloudDB.costing_logs.map((c, idx) => Object.assign({}, c, {_idx: idx})).filter(c => isBoss || (c.worker && session && c.worker.trim().toLowerCase() === session.userName.trim().toLowerCase())).reverse().map(c => {
-    const resBtn = '<' + 'button class="btn btn-sm" style="background:#1e3a8a;padding:4px 8px" onclick="openPayslip(' + c._idx + ')">Resibo<' + '/button>';
-    const delBtn = isBoss ? ' <' + 'button class="btn btn-sm" style="background:#dc2626;padding:4px 8px" onclick="deleteCostingLog(' + c._idx + ')">X<' + '/button>' : '';
-    return el('tr', '', el('td', '', c.date) + el('td', '', el('strong', '', c.worker) + '<' + 'br>' + (c.by||'-')) + el('td', '', c.pcs) + el('td', '', fmt(c.labor)) + el('td', '', isBoss ? fmt(c.profit) : '-') + el('td', '', resBtn + delBtn));
-  }).join('');
+  const chBody = document.getElementById('costingHistoryBody');
+  chBody.innerHTML = '';
+  cloudDB.costing_logs.map((c, idx) => Object.assign({}, c, {_idx: idx}))
+    .filter(c => isBoss || (c.worker && session && c.worker.trim().toLowerCase() === session.userName.trim().toLowerCase()))
+    .reverse().forEach(c => {
+      const resBtn = mk('button', { className: 'btn btn-sm', innerText: 'Resibo', onclick: () => openPayslip(c._idx) });
+      resBtn.style.background = '#1e3a8a'; resBtn.style.padding = '4px 8px';
+      const actTd = mk('td', {}, [resBtn]);
+      if (isBoss) {
+        actTd.appendChild(document.createTextNode(' '));
+        const delBtn = mk('button', { className: 'btn btn-sm', innerText: 'X', onclick: () => deleteCostingLog(c._idx) });
+        delBtn.style.background = '#dc2626'; delBtn.style.padding = '4px 8px';
+        actTd.appendChild(delBtn);
+      }
+      const labTd = mk('td', { innerText: fmt(c.labor) }); labTd.style.color = '#ea580c'; labTd.style.fontWeight = 'bold';
+      const profTd = mk('td', { innerText: isBoss ? fmt(c.profit) : '-' }); profTd.style.color = '#16a34a'; profTd.style.fontWeight = 'bold';
+      chBody.appendChild(mk('tr', {}, [
+        mk('td', {}, [c.date]),
+        mk('td', {}, [mk('strong', { innerText: c.worker }), mk('br'), c.by || '-']),
+        mk('td', {}, [String(c.pcs)]),
+        labTd,
+        profTd,
+        actTd
+      ]));
+    });
 
-  document.getElementById('shopItemsBody').innerHTML = cloudDB.items.map(it => {
+  const sBody = document.getElementById('shopItemsBody');
+  sBody.innerHTML = '';
+  cloudDB.items.forEach(it => {
     const pabP = it.pabalik_price !== undefined ? it.pabalik_price : parseFloat((it.sell_price / 12).toFixed(2));
-    const oBox = '<' + 'input type="number" min="0" value="0" class="num-input s-out" data-id="' + it.id + '" oninput="calcShop()">';
-    const nBox = '<' + 'input type="number" min="0" value="0" class="num-input s-in" data-id="' + it.id + '" oninput="calcShop()">';
-    return el('tr', '', el('td', '', el('strong', '', it.name)) + el('td', '', oBox) + el('td', '', fmt(it.sell_price)) + '<' + 'td id="s-ptot-' + it.id + '">₱0.00<' + '/td>' + el('td', '', nBox) + el('td', '', fmt(pabP)) + '<' + 'td id="s-btot-' + it.id + '">₱0.00<' + '/td>');
-  }).join('');
+    const oInp = mk('input', { type: 'number', min: 0, value: 0, className: 'num-input s-out', oninput: () => calcShop() });
+    oInp.dataset.id = it.id;
+    const nInp = mk('input', { type: 'number', min: 0, value: 0, className: 'num-input s-in', oninput: () => calcShop() });
+    nInp.dataset.id = it.id;
+    sBody.appendChild(mk('tr', {}, [
+      mk('td', {}, [mk('strong', { innerText: it.name })]),
+      mk('td', {}, [oInp]),
+      mk('td', {}, [fmt(it.sell_price)]),
+      mk('td', { id: 's-ptot-' + it.id, innerText: '₱0.00' }),
+      mk('td', {}, [nInp]),
+      mk('td', {}, [fmt(pabP)]),
+      mk('td', { id: 's-btot-' + it.id, innerText: '₱0.00' })
+    ]));
+  });
   calcShop();
 
-  document.getElementById('shopHistoryBody').innerHTML = cloudDB.shop_logs.slice().reverse().map(s =>
-    el('tr', '', el('td', '', s.date) + el('td', '', el('span', s.role==='BOSS'?'badge-boss':'badge-staff', s.seller)) + el('td', '', fmt(s.palabas)) + el('td', '', fmt(s.pabalik)) + el('td', '', el('strong', '', fmt(s.benta))) + el('td', '', fmt(s.cash)) + el('td', '', s.variance===0?'EXACT':fmt(s.variance)))
-  ).join('');
+  const shBody = document.getElementById('shopHistoryBody');
+  shBody.innerHTML = '';
+  cloudDB.shop_logs.slice().reverse().forEach(s => {
+    const stTd = mk('td', { innerText: s.variance === 0 ? 'EXACT' : fmt(s.variance) });
+    stTd.style.fontWeight = 'bold'; stTd.style.color = s.variance < 0 ? '#dc2626' : '#16a34a';
+    shBody.appendChild(mk('tr', {}, [
+      mk('td', {}, [s.date]),
+      mk('td', {}, [mk('span', { className: s.role === 'BOSS' ? 'badge-boss' : 'badge-staff', innerText: s.seller })]),
+      mk('td', {}, [fmt(s.palabas)]),
+      mk('td', {}, [fmt(s.pabalik)]),
+      mk('td', {}, [mk('strong', { innerText: fmt(s.benta) })]),
+      mk('td', {}, [fmt(s.cash)]),
+      stTd
+    ]));
+  });
 
-  document.getElementById('settingsItemsBody').innerHTML = cloudDB.items.map(it => {
+  const setBody = document.getElementById('settingsItemsBody');
+  setBody.innerHTML = '';
+  cloudDB.items.forEach(it => {
     const pabP = it.pabalik_price !== undefined ? it.pabalik_price : parseFloat((it.sell_price / 12).toFixed(2));
-    const c1 = '<' + 'input type="text" id="en-' + it.id + '" value="' + it.name + '" style="margin:0;padding:6px;min-width:110px">';
-    const c2 = '<' + 'input type="number" step="0.01" id="ep-' + it.id + '" value="' + it.sell_price + '" class="num-input">';
-    const c3 = '<' + 'input type="number" step="0.01" id="epab-' + it.id + '" value="' + pabP + '" class="num-input">';
-    const c4 = '<' + 'input type="number" step="0.01" id="el-' + it.id + '" value="' + it.labor_rate + '" class="num-input">';
-    const c5 = '<' + 'input type="number" id="es-' + it.id + '" value="' + it.stock_qty + '" class="num-input">';
-    const c6 = '<' + 'button class="btn btn-sm" onclick="updateItem(' + it.id + ')">Save<' + '/button> <' + 'button class="btn btn-sm" style="background:#dc2626" onclick="deleteItem(' + it.id + ')">X<' + '/button>';
-    return el('tr', '', el('td', '', c1) + el('td', '', c2) + el('td', '', c3) + el('td', '', c4) + el('td', '', c5) + el('td', '', c6));
-  }).join('');
+    const c1 = mk('input', { type: 'text', id: 'en-' + it.id, value: it.name });
+    c1.style.margin = '0'; c1.style.padding = '6px'; c1.style.minWidth = '110px';
+    const c2 = mk('input', { type: 'number', step: '0.01', id: 'ep-' + it.id, value: it.sell_price, className: 'num-input' });
+    const c3 = mk('input', { type: 'number', step: '0.01', id: 'epab-' + it.id, value: pabP, className: 'num-input' });
+    const c4 = mk('input', { type: 'number', step: '0.01', id: 'el-' + it.id, value: it.labor_rate, className: 'num-input' });
+    const c5 = mk('input', { type: 'number', id: 'es-' + it.id, value: it.stock_qty, className: 'num-input' });
+    const savBtn = mk('button', { className: 'btn btn-sm', innerText: 'Save', onclick: () => updateItem(it.id) });
+    const delBtn = mk('button', { className: 'btn btn-sm', innerText: 'X', onclick: () => deleteItem(it.id) });
+    delBtn.style.background = '#dc2626';
+    const actTd = mk('td', {}, [savBtn, document.createTextNode(' '), delBtn]);
+    actTd.style.whiteSpace = 'nowrap';
+    setBody.appendChild(mk('tr', {}, [
+      mk('td', {}, [c1]),
+      mk('td', {}, [c2]),
+      mk('td', {}, [c3]),
+      mk('td', {}, [c4]),
+      mk('td', {}, [c5]),
+      actTd
+    ]));
+  });
 
   renderAudit();
   renderAccounts();
