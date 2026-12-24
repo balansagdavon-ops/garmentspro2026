@@ -313,6 +313,7 @@ const DEFAULT_ITEMS = [
 let cloudDB = {
   settings: { shop_name: "GARMENTSPRO SHOP", tela_price_per_kg: 220, boss_pin: "1234" },
   items: JSON.parse(JSON.stringify(DEFAULT_ITEMS)),
+  accounts: [{username:"boss",password:"1234",role:"BOSS"}],
   tela_logs: [], costing_logs: [], shop_logs: []
 };
 
@@ -376,6 +377,7 @@ function expectedKey(did) {
   return `${h.slice(0,4)}-${h.slice(4,8)}-${h.slice(8,12)}-${h.slice(12,16)}`;
 }
 
+function openTab(id, btn) { document.querySelectorAll(".section").forEach(x=>x.classList.remove("active")); document.querySelectorAll(".tab-btn").forEach(x=>x.classList.remove("active")); document.getElementById(id).classList.add("active"); if(btn) btn.classList.add("active"); }
 function togglePinBox() {
   document.getElementById('bossPinDiv').style.display = document.getElementById('roleSelect').value === 'BOSS' ? 'block' : 'none';
 }
@@ -436,6 +438,7 @@ async function enterCloudApp() {
     const remote = await res.json();
     if (remote && remote.settings) {
       cloudDB = Object.assign(cloudDB, remote);
+      cloudDB.accounts = remote.accounts || [{username:"boss",password:"1234",role:"BOSS"}];
       cloudDB.tela_logs = remote.tela_logs || [];
       cloudDB.costing_logs = remote.costing_logs || [];
       cloudDB.shop_logs = remote.shop_logs || [];
@@ -531,6 +534,7 @@ async function enterCloudApp() {
     const remote = await res.json();
     if (remote && remote.settings) {
       cloudDB = Object.assign(cloudDB, remote);
+      cloudDB.accounts = remote.accounts || [{username:"boss",password:"1234",role:"BOSS"}];
       cloudDB.tela_logs = remote.tela_logs || [];
       cloudDB.costing_logs = remote.costing_logs || [];
       cloudDB.shop_logs = remote.shop_logs || [];
@@ -575,6 +579,7 @@ async function pullFromCloud() {
     const remote = await res.json();
     if (remote && remote.settings) {
       cloudDB = Object.assign(cloudDB, remote);
+      cloudDB.accounts = remote.accounts || [{username:"boss",password:"1234",role:"BOSS"}];
       cloudDB.tela_logs = remote.tela_logs || [];
       cloudDB.costing_logs = remote.costing_logs || [];
       cloudDB.shop_logs = remote.shop_logs || [];
