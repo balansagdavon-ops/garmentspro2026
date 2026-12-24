@@ -54,7 +54,7 @@ th,td{padding:8px 6px;border-bottom:1px solid var(--border);text-align:left}th{b
       <div class="mid-box" id="deviceIdDisplay">LOADING...</div>
       <input type="text" id="licenseInput" placeholder="XXXX-XXXX-XXXX-XXXX" style="text-align:center;text-transform:uppercase;font-weight:bold">
     </div>
-            <div style="text-align:left;margin-top:10px;border-top:1px solid #334155;padding-top:12px">
+                <div style="text-align:left;margin-top:10px;border-top:1px solid #334155;padding-top:12px">
       <label style="color:#cbd5e1">Username</label>
       <input type="text" id="loginUser" placeholder="Ilagay ang Username (Default Boss: boss)" autocomplete="off">
       <label style="color:#cbd5e1">Password</label>
@@ -412,6 +412,8 @@ const MAIN_SHOP_ID = "MAIN_SHOP_01";
 
 const MAIN_SHOP_ID = "MAIN_SHOP_01";
 
+const MAIN_SHOP_ID = "MAIN_SHOP_01";
+
 async function enterCloudApp() {
   const did = getDeviceID();
   let savedKey = localStorage.getItem('gp2026_key');
@@ -621,6 +623,7 @@ function renderAll() {
     return `<tr><td><input type="text" id="en-${it.id}" value="${it.name}" style="margin:0;padding:6px;min-width:130px"></td><td><input type="number" step="0.01" id="ep-${it.id}" value="${it.sell_price}" class="num-input"></td><td><input type="number" step="0.01" id="epab-${it.id}" value="${pabP}" class="num-input"></td><td><input type="number" step="0.01" id="el-${it.id}" value="${it.labor_rate}" class="num-input"></td><td><input type="number" id="es-${it.id}" value="${it.stock_qty}" class="num-input"></td><td style="white-space:nowrap"><button class="btn btn-sm" onclick="updateItem(${it.id})">Save</button> <button class="btn btn-sm" style="background:#dc2626" onclick="deleteItem(${it.id})">X</button></td></tr>`;
   }).join('');
   renderAudit();
+  renderAccounts();
   renderAccounts();
   renderAccounts();
   applyRoleUI();
@@ -905,6 +908,14 @@ async function resetShopItemsPreset() {
   if (!confirm("I-load ang 9 Shop Preset Items (Small, Medium, Large, XL, Terno Small/Med/Large, #2, #4)?")) return;
   cloudDB.items = JSON.parse(JSON.stringify(DEFAULT_ITEMS));
   await pushToCloud();
+  renderAll();
+}`).value.trim() || it.name;
+  it.sell_price = parseFloat(document.getElementById(`ep-${id}`).value || 0);
+  it.pabalik_price = parseFloat(document.getElementById(`epab-${id}`).value || 0);
+  it.labor_rate = parseFloat(document.getElementById(`el-${id}`).value || 0);
+  it.stock_qty = parseInt(document.getElementById(`es-${id}`).value || 0);
+  await pushToCloud();
+  alert("Item Updated sa Cloud!");
   renderAll();
 }`).value.trim() || it.name;
   it.sell_price = parseFloat(document.getElementById(`ep-${id}`).value || 0);
