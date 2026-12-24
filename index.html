@@ -54,22 +54,13 @@ th,td{padding:8px 6px;border-bottom:1px solid var(--border);text-align:left}th{b
       <div class="mid-box" id="deviceIdDisplay">LOADING...</div>
       <input type="text" id="licenseInput" placeholder="XXXX-XXXX-XXXX-XXXX" style="text-align:center;text-transform:uppercase;font-weight:bold">
     </div>
-    <div style="text-align:left;margin-top:10px;border-top:1px solid #334155;padding-top:12px">
-      <label style="color:#cbd5e1">Shop Name (Pangalan ng Tindahan / Shop ni Boss)</label>
-      <input type="text" id="shopCodeInput" placeholder="Hal: RASHID GARMENTS" style="text-transform:uppercase;font-weight:bold">
-      <label style="color:#cbd5e1">Role / Account Type</label>
-      <select id="roleSelect" onchange="togglePinBox()">
-        <option value="STAFF">TAUHAN / BANTAY (Encoder Only)</option>
-        <option value="BOSS">BOSS / ADMIN (Full Access + Banggaan)</option>
-      </select>
-      <div id="bossPinDiv" style="display:none">
-        <label style="color:#fbbf24">Boss Admin PIN (Default: 1234)</label>
-        <input type="password" id="bossPinInput" placeholder="Enter Boss PIN">
-      </div>
-      <label style="color:#cbd5e1">Pangalan Mo</label>
-      <input type="text" id="userNameInput" placeholder="Hal: Juan / Boss Mario">
+            <div style="text-align:left;margin-top:10px;border-top:1px solid #334155;padding-top:12px">
+      <label style="color:#cbd5e1">Username</label>
+      <input type="text" id="loginUser" placeholder="Ilagay ang Username (Default Boss: boss)" autocomplete="off">
+      <label style="color:#cbd5e1">Password</label>
+      <input type="password" id="loginPass" placeholder="Ilagay ang Password (Default Boss: 1234)">
     </div>
-    <button class="btn" onclick="enterCloudApp()">ENTER SYSTEM &amp; SYNC</button>
+    <button class="btn" onclick="enterCloudApp()">LOGIN</button>
     <div id="lockErr" style="color:#f87171;margin-top:10px;font-size:.85rem"></div>
   </div>
 </div>
@@ -81,7 +72,7 @@ th,td{padding:8px 6px;border-bottom:1px solid var(--border);text-align:left}th{b
   </div>
   <div style="text-align:right">
     <span class="role-badge" id="roleBadge">STAFF</span><br>
-    <a href="#" onclick="switchRole()" style="color:#93c5fd;font-size:.75rem">Switch Role</a>
+    <a href="#" onclick="switchRole()" style="color:#93c5fd;font-size:.75rem">Logout</a>
   </div>
 </header>
 
@@ -196,18 +187,18 @@ th,td{padding:8px 6px;border-bottom:1px solid var(--border);text-align:left}th{b
   <!-- TAB 3: SHOP COMPUTATION -->
   <div id="shop" class="section">
     <div class="card">
-      <h2>Shop Computation (Palabas / Pabalik)</h2>
+      <h2>Shop Computation (Palabas Dozen / Pabalik Piece)</h2>
       <div class="grid-2">
         <div><label>Date</label><input type="date" id="shopDate"></div>
         <div><label>Bantay / Seller</label><input type="text" id="shopSeller" placeholder="Pangalan"></div>
       </div>
-      <div class="table-wrap"><table><thead><tr><th>Item</th><th>Stock</th><th>Price</th><th>Palabas</th><th>Pabalik</th><th>Sold</th><th>Benta</th></tr></thead><tbody id="shopItemsBody"></tbody></table></div>
-      <div style="margin-top:12px"><label>Actual Cash Onhand (₱)</label><input type="number" step="0.01" id="shopCashOnhand" value="0" oninput="calcShop()" style="font-size:1.1rem;font-weight:bold"></div>
+      <div class="table-wrap"><table><thead><tr><th>Item</th><th>Palabas Qty</th><th>Palabas Price</th><th>Palabas Total</th><th>Pabalik Qty</th><th>Pabalik Price</th><th>Pabalik Total</th></tr></thead><tbody id="shopItemsBody"></tbody></table></div>
+      <div style="margin-top:12px"><label>CASH ONHAND (₱)</label><input type="number" step="0.01" id="shopCashOnhand" value="0" oninput="calcShop()" style="font-size:1.15rem;font-weight:bold"></div>
       <div class="grid-4" style="margin-top:12px">
-        <div class="stat-box"><small>PALABAS TOTAL</small><div class="val" id="sPalabasTotal">₱0</div></div>
-        <div class="stat-box"><small>PABALIK TOTAL</small><div class="val" id="sPabalikTotal">₱0</div></div>
-        <div class="stat-box green"><small>TOTAL BENTA</small><div class="val" id="sTotalBenta">₱0</div></div>
-        <div class="stat-box" id="varianceBox"><small>OVER ALL TOTAL</small><div class="val" id="sVariance">₱0 (EXACT)</div></div>
+        <div class="stat-box"><small>ITEM PALABAS TOTAL</small><div class="val" id="sPalabasTotal">₱0.00</div></div>
+        <div class="stat-box green"><small>ITEM PABALIK TOTAL</small><div class="val" id="sPabalikTotal">₱0.00</div></div>
+        <div class="stat-box orange"><small>TOTAL BENTA (Pabalik + Cash)</small><div class="val" id="sTotalBenta">₱0.00</div></div>
+        <div class="stat-box" id="varianceBox"><small>OVER ALL TOTAL (Benta - Palabas)</small><div class="val" id="sVariance">₱0.00</div></div>
       </div>
       <button class="btn" style="margin-top:14px" onclick="saveShop()">Save Shop Computation</button>
     </div>
@@ -220,7 +211,21 @@ th,td{padding:8px 6px;border-bottom:1px solid var(--border);text-align:left}th{b
   <!-- TAB 4: LIVE STOCKS & SETTINGS (BOSS ONLY) -->
   <div id="stocks" class="section">
     <div class="card">
-      <h2>Shop Settings &amp; Boss PIN</h2>
+      <h2>Manage Accounts (Boss &amp; Tauhan Username/Password)</h2>
+      <div class="grid-2">
+        <div><label>New Staff Username (Pangalan)</label><input type="text" id="newStaffUser" placeholder="Hal: juan"></div>
+        <div><label>Password</label><input type="text" id="newStaffPass" placeholder="Hal: 1234"></div>
+      </div>
+      <button class="btn btn-accent btn-sm" onclick="addStaffAccount()">+ Add Tauhan Account</button>
+      <div class="table-wrap" style="margin-top:10px">
+        <table>
+          <thead><tr><th>Username</th><th>Password</th><th>Role</th><th>Action</th></tr></thead>
+          <tbody id="accountsTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Shop Settings</h2>
       <div class="grid-2">
         <div><label>Shop Name</label><input type="text" id="setShopName"></div>
         <div><label>Default Tela Price/kg (₱)</label><input type="number" step="0.01" id="setTelaPrice"></div>
@@ -243,8 +248,8 @@ th,td{padding:8px 6px;border-bottom:1px solid var(--border);text-align:left}th{b
       <button class="btn btn-accent btn-sm" onclick="addNewItem()">+ Add Item to Cloud</button>
     </div>
     <div class="card">
-      <h2>Live Stocks &amp; Item Editor</h2>
-      <div class="table-wrap"><table><thead><tr><th>Item &amp; Size</th><th>Price (₱)</th><th>Labor (₱)</th><th>Stock</th><th>Action</th></tr></thead><tbody id="settingsItemsBody"></tbody></table></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><h2 style="margin:0;border:none;padding:0">Live Stocks &amp; Item Editor</h2><button class="btn btn-sm" style="background:#7c3aed" onclick="resetShopItemsPreset()">Load 9 Shop Items Preset</button></div>
+      <div class="table-wrap"><table><thead><tr><th>Item &amp; Size</th><th>Palabas Price</th><th>Pabalik Price</th><th>Labor (₱)</th><th>Stock</th><th>Action</th></tr></thead><tbody id="settingsItemsBody"></tbody></table></div>
     </div>
   </div>
 
@@ -294,19 +299,15 @@ const DB_URL = "https://garmentspro-2026-default-rtdb.asia-southeast1.firebaseda
 const SALT = "GARMENTSPRO-2026-PH-SECRET-KEY-9988";
 
 const DEFAULT_ITEMS = [
-  {id:1, name:"Sando Boy/Girl - Small", sell_price:21.60, labor_rate:6.00, stock_qty:0},
-  {id:2, name:"Sando Boy/Girl - Medium", sell_price:25.00, labor_rate:7.00, stock_qty:0},
-  {id:3, name:"Sando Boy/Girl - Large", sell_price:30.00, labor_rate:8.00, stock_qty:0},
-  {id:4, name:"Sando Boy/Girl - X-Large", sell_price:35.00, labor_rate:9.00, stock_qty:0},
-  {id:5, name:"Short - Small", sell_price:25.00, labor_rate:7.00, stock_qty:0},
-  {id:6, name:"Short - Medium", sell_price:30.00, labor_rate:8.00, stock_qty:0},
-  {id:7, name:"Short - Large", sell_price:35.00, labor_rate:9.00, stock_qty:0},
-  {id:8, name:"Sando Lettuce - Small", sell_price:21.60, labor_rate:7.00, stock_qty:0},
-  {id:9, name:"Sando Lettuce - Medium", sell_price:25.00, labor_rate:8.00, stock_qty:0},
-  {id:10, name:"Sando Lettuce - Large", sell_price:30.00, labor_rate:9.00, stock_qty:0},
-  {id:11, name:"Shirt - Small", sell_price:30.00, labor_rate:8.00, stock_qty:0},
-  {id:12, name:"Shirt - Medium", sell_price:30.00, labor_rate:8.00, stock_qty:0},
-  {id:13, name:"Shirt - Large", sell_price:30.00, labor_rate:8.00, stock_qty:0}
+  {id:1, name:"Small", sell_price:260.00, pabalik_price:21.66, labor_rate:6.00, stock_qty:0},
+  {id:2, name:"Medium", sell_price:320.00, pabalik_price:26.66, labor_rate:7.00, stock_qty:0},
+  {id:3, name:"Large", sell_price:380.00, pabalik_price:31.66, labor_rate:8.00, stock_qty:0},
+  {id:4, name:"Extra Large", sell_price:440.00, pabalik_price:36.66, labor_rate:9.00, stock_qty:0},
+  {id:5, name:"Terno Small", sell_price:560.00, pabalik_price:46.66, labor_rate:12.00, stock_qty:0},
+  {id:6, name:"Terno Medium", sell_price:620.00, pabalik_price:51.66, labor_rate:13.00, stock_qty:0},
+  {id:7, name:"Terno Large", sell_price:680.00, pabalik_price:56.66, labor_rate:14.00, stock_qty:0},
+  {id:8, name:"#2", sell_price:240.00, pabalik_price:20.00, labor_rate:6.00, stock_qty:0},
+  {id:9, name:"#4", sell_price:500.00, pabalik_price:41.66, labor_rate:10.00, stock_qty:0}
 ];
 
 let cloudDB = {
@@ -399,13 +400,17 @@ function switchRole() {
 }
 
 function applyRoleUI() {
-  document.getElementById('roleBadge').innerText = `${session.role} (${session.shopCode})`;
+  document.getElementById('roleBadge').innerText = `${session.role}: ${session.userName}`;
   if (session.role === 'BOSS') { document.body.classList.add('is-boss');
     document.querySelectorAll('.boss-only').forEach(el => el.style.display = '');
   } else { document.body.classList.remove('is-boss');
     document.querySelectorAll('.boss-only').forEach(el => el.style.display = 'none');
   }
 }
+
+const MAIN_SHOP_ID = "MAIN_SHOP_01";
+
+const MAIN_SHOP_ID = "MAIN_SHOP_01";
 
 async function enterCloudApp() {
   const did = getDeviceID();
@@ -419,36 +424,32 @@ async function enterCloudApp() {
     localStorage.setItem('gp2026_key', inp);
   }
 
-  const shopCode = document.getElementById('shopCodeInput').value.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
-  const role = document.getElementById('roleSelect').value;
-  const userName = document.getElementById('userNameInput').value.trim();
-  const pin = document.getElementById('bossPinInput').value.trim();
+  const u = document.getElementById('loginUser').value.trim().toLowerCase();
+  const p = document.getElementById('loginPass').value.trim();
+  if (!u || !p) { document.getElementById('lockErr').innerText = "Ilagay ang Username at Password."; return; }
 
-  if (!shopCode) { document.getElementById('lockErr').innerText = "Ilagay ang Shop Name na binigay ni Boss."; return; }
-  if (!userName) { document.getElementById('lockErr').innerText = "Ilagay ang pangalan mo."; return; }
-
-  document.getElementById('lockErr').innerText = "Checking Shop Cloud...";
+  document.getElementById('lockErr').innerText = "Logging in...";
   try {
-    const res = await fetch(`${DB_URL}/shops/${shopCode}.json`);
+    const res = await fetch(`${DB_URL}/shops/${MAIN_SHOP_ID}.json`);
     const remote = await res.json();
     if (remote && remote.settings) {
       cloudDB = Object.assign(cloudDB, remote);
       cloudDB.tela_logs = remote.tela_logs || [];
       cloudDB.costing_logs = remote.costing_logs || [];
       cloudDB.shop_logs = remote.shop_logs || [];
-    } else { document.body.classList.remove('is-boss');
-      await pushToCloud(shopCode);
+    }
+    if (!cloudDB.accounts || cloudDB.accounts.length === 0) {
+      cloudDB.accounts = [{ username: "boss", password: cloudDB.settings.boss_pin || "1234", role: "BOSS" }];
+      await pushToCloud(MAIN_SHOP_ID);
     }
 
-    if (role === 'BOSS') {
-      const validPin = (cloudDB.settings && cloudDB.settings.boss_pin) ? cloudDB.settings.boss_pin : "1234";
-      if (pin !== validPin) {
-        document.getElementById('lockErr').innerText = "Maling Boss Admin PIN!";
-        return;
-      }
+    const acc = cloudDB.accounts.find(a => a.username.trim().toLowerCase() === u && a.password === p);
+    if (!acc) {
+      document.getElementById('lockErr').innerText = "Maling Username o Password!";
+      return;
     }
 
-    session = { shopCode, role, userName };
+    session = { shopCode: MAIN_SHOP_ID, role: acc.role, userName: acc.username.toUpperCase() };
     localStorage.setItem('gp2026_session', JSON.stringify(session));
     document.getElementById('lockScreen').style.display = 'none';
     applyRoleUI();
@@ -456,6 +457,52 @@ async function enterCloudApp() {
   } catch (e) {
     document.getElementById('lockErr').innerText = "Connection error. Check internet/data.";
   }
+}
+
+function renderAccounts() {
+  const tbody = document.getElementById('accountsTableBody');
+  if (!tbody) return;
+  const list = cloudDB.accounts || [{ username: "boss", password: cloudDB.settings.boss_pin || "1234", role: "BOSS" }];
+  tbody.innerHTML = list.map((a, idx) => `<tr>
+    <td><strong>${a.username}</strong></td>
+    <td><input type="text" id="acc-p-${idx}" value="${a.password}" class="num-input" style="width:90px"></td>
+    <td><span class="${a.role==='BOSS'?'badge-boss':'badge-staff'}">${a.role}</span></td>
+    <td style="white-space:nowrap">
+      <button class="btn btn-sm" onclick="updateAccountPass(${idx})">Save</button>
+      ${a.role !== 'BOSS' ? `<button class="btn btn-sm" style="background:#dc2626" onclick="deleteStaffAccount(${idx})">X</button>` : ''}
+    </td>
+  </tr>`).join('');
+}
+
+async function addStaffAccount() {
+  const u = document.getElementById('newStaffUser').value.trim().toLowerCase();
+  const p = document.getElementById('newStaffPass').value.trim();
+  if (!u || !p) return alert("Ilagay ang Username at Password ng tauhan.");
+  if (!cloudDB.accounts) cloudDB.accounts = [{ username: "boss", password: "1234", role: "BOSS" }];
+  if (cloudDB.accounts.some(a => a.username.toLowerCase() === u)) return alert("May ganyan nang Username!");
+  cloudDB.accounts.push({ username: u, password: p, role: "STAFF" });
+  await pushToCloud();
+  document.getElementById('newStaffUser').value = '';
+  document.getElementById('newStaffPass').value = '';
+  alert(`Naidagdag na ang account ni ${u}!`);
+  renderAccounts();
+}
+
+async function updateAccountPass(idx) {
+  const newP = document.getElementById(`acc-p-${idx}`).value.trim();
+  if (!newP) return alert("Hindi pwedeng bakante ang password.");
+  cloudDB.accounts[idx].password = newP;
+  if (cloudDB.accounts[idx].role === 'BOSS') cloudDB.settings.boss_pin = newP;
+  await pushToCloud();
+  alert("Updated na ang Password!");
+  renderAccounts();
+}
+
+async function deleteStaffAccount(idx) {
+  if (!confirm("Burahin ang tauhan account na ito?")) return;
+  cloudDB.accounts.splice(idx, 1);
+  await pushToCloud();
+  renderAccounts();
 }
 
 async function pullFromCloud() {
@@ -557,9 +604,10 @@ function renderAll() {
     `<tr><td>${c.date}</td><td><strong>${c.worker}</strong><br><small style="color:#64748b">${c.by||'-'}</small></td><td>${c.pcs}</td><td style="color:#ea580c;font-weight:bold">${fmt(c.labor)}</td>${isBoss?`<td style="color:#16a34a;font-weight:bold">${fmt(c.profit)}</td>`:''}<td><button class="btn btn-sm" style="background:#1e3a8a;padding:4px 8px" onclick="openPayslip(${c._idx})">Resibo</button> ${isBoss?`<button class="btn btn-sm" style="background:#dc2626;padding:4px 8px" onclick="deleteCostingLog(${c._idx})">X</button>`:`''`}</td></tr>`
   ).join('');
 
-  document.getElementById('shopItemsBody').innerHTML = cloudDB.items.map(it =>
-    `<tr><td><strong>${it.name}</strong></td><td>${it.stock_qty}</td><td>${fmt(it.sell_price)}</td><td><input type="number" min="0" value="0" class="num-input s-out" data-id="${it.id}" oninput="calcShop()"></td><td><input type="number" min="0" value="0" class="num-input s-in" data-id="${it.id}" oninput="calcShop()"></td><td id="s-sold-${it.id}">0</td><td id="s-b-${it.id}">₱0</td></tr>`
-  ).join('');
+  document.getElementById('shopItemsBody').innerHTML = cloudDB.items.map(it => {
+    const pabP = it.pabalik_price !== undefined ? it.pabalik_price : parseFloat((it.sell_price / 12).toFixed(2));
+    return `<tr><td><strong>${it.name}</strong></td><td><input type="number" min="0" value="0" class="num-input s-out" data-id="${it.id}" oninput="calcShop()"></td><td>${fmt(it.sell_price)}</td><td id="s-ptot-${it.id}">₱0.00</td><td><input type="number" min="0" value="0" class="num-input s-in" data-id="${it.id}" oninput="calcShop()"></td><td>${fmt(pabP)}</td><td id="s-btot-${it.id}">₱0.00</td></tr>`;
+  }).join('');
   calcShop();
 
   document.getElementById('shopHistoryBody').innerHTML = cloudDB.shop_logs.slice().reverse().map(s => {
@@ -568,11 +616,13 @@ function renderAll() {
     return `<tr><td>${s.date}</td><td><span class="${s.role==='BOSS'?'badge-boss':'badge-staff'}">${s.role||'STAFF'}</span> ${s.seller}</td><td>${fmt(s.palabas)}</td><td>${fmt(s.pabalik)}</td><td><strong>${fmt(s.benta)}</strong></td><td>${fmt(s.cash)}</td><td style="color:${vc};font-weight:bold">${fmt(s.variance)} (${vl})</td></tr>`;
   }).join('');
 
-  document.getElementById('settingsItemsBody').innerHTML = cloudDB.items.map(it =>
-    `<tr><td><input type="text" id="en-${it.id}" value="${it.name}" style="margin:0;padding:6px;min-width:150px"></td><td><input type="number" step="0.01" id="ep-${it.id}" value="${it.sell_price}" class="num-input"></td><td><input type="number" step="0.01" id="el-${it.id}" value="${it.labor_rate}" class="num-input"></td><td><input type="number" id="es-${it.id}" value="${it.stock_qty}" class="num-input"></td><td style="white-space:nowrap"><button class="btn btn-sm" onclick="updateItem(${it.id})">Save</button> <button class="btn btn-sm" style="background:#dc2626" onclick="deleteItem(${it.id})">X</button></td></tr>`
-  ).join('');
-
+  document.getElementById('settingsItemsBody').innerHTML = cloudDB.items.map(it => {
+    const pabP = it.pabalik_price !== undefined ? it.pabalik_price : parseFloat((it.sell_price / 12).toFixed(2));
+    return `<tr><td><input type="text" id="en-${it.id}" value="${it.name}" style="margin:0;padding:6px;min-width:130px"></td><td><input type="number" step="0.01" id="ep-${it.id}" value="${it.sell_price}" class="num-input"></td><td><input type="number" step="0.01" id="epab-${it.id}" value="${pabP}" class="num-input"></td><td><input type="number" step="0.01" id="el-${it.id}" value="${it.labor_rate}" class="num-input"></td><td><input type="number" id="es-${it.id}" value="${it.stock_qty}" class="num-input"></td><td style="white-space:nowrap"><button class="btn btn-sm" onclick="updateItem(${it.id})">Save</button> <button class="btn btn-sm" style="background:#dc2626" onclick="deleteItem(${it.id})">X</button></td></tr>`;
+  }).join('');
   renderAudit();
+  renderAccounts();
+  renderAccounts();
   applyRoleUI();
 }
 
@@ -754,18 +804,22 @@ async function saveCosting() {
 }
 
 function calcShop() {
-  let pt = 0, bt = 0, tb = 0;
+  let pt = 0, bt = 0;
   cloudDB.items.forEach(it => {
     const o = parseInt(document.querySelector(`.s-out[data-id="${it.id}"]`)?.value || 0);
     const n = parseInt(document.querySelector(`.s-in[data-id="${it.id}"]`)?.value || 0);
-    const s = o - n, b = s * it.sell_price;
-    if (document.getElementById(`s-sold-${it.id}`)) {
-      document.getElementById(`s-sold-${it.id}`).innerText = s;
-      document.getElementById(`s-b-${it.id}`).innerText = fmt(b);
+    const pabP = it.pabalik_price !== undefined ? it.pabalik_price : parseFloat((it.sell_price / 12).toFixed(2));
+    const pRow = o * it.sell_price;
+    const bRow = n * pabP;
+    if (document.getElementById(`s-ptot-${it.id}`)) {
+      document.getElementById(`s-ptot-${it.id}`).innerText = fmt(pRow);
+      document.getElementById(`s-btot-${it.id}`).innerText = fmt(bRow);
     }
-    pt += o * it.sell_price; bt += n * it.sell_price; tb += b;
+    pt += pRow; bt += bRow;
   });
-  const c = parseFloat(document.getElementById('shopCashOnhand').value || 0), v = c - tb;
+  const c = parseFloat(document.getElementById('shopCashOnhand').value || 0);
+  const tb = bt + c;
+  const v = tb - pt;
   document.getElementById('sPalabasTotal').innerText = fmt(pt);
   document.getElementById('sPabalikTotal').innerText = fmt(bt);
   document.getElementById('sTotalBenta').innerText = fmt(tb);
@@ -778,20 +832,22 @@ function calcShop() {
 
 async function saveShop() {
   const s = document.getElementById('shopSeller').value.trim() || session.userName;
-  let pt = 0, bt = 0, tb = 0, any = false;
+  let pt = 0, bt = 0, any = false;
   cloudDB.items.forEach(it => {
-    const o = parseInt(document.querySelector(`.s-out[data-id="${it.id}"]`).value || 0);
-    const n = parseInt(document.querySelector(`.s-in[data-id="${it.id}"]`).value || 0);
+    const o = parseInt(document.querySelector(`.s-out[data-id="${it.id}"]`)?.value || 0);
+    const n = parseInt(document.querySelector(`.s-in[data-id="${it.id}"]`)?.value || 0);
+    const pabP = it.pabalik_price !== undefined ? it.pabalik_price : parseFloat((it.sell_price / 12).toFixed(2));
     if (o > 0 || n > 0) {
       any = true;
-      const sold = o - n;
-      if (session.role === 'STAFF') it.stock_qty -= sold;
-      pt += o * it.sell_price; bt += n * it.sell_price; tb += sold * it.sell_price;
+      pt += o * it.sell_price;
+      bt += n * pabP;
     }
   });
   if (!any) return alert("Maglagay ng Palabas o Pabalik.");
   const c = parseFloat(document.getElementById('shopCashOnhand').value || 0);
-  cloudDB.shop_logs.push({ date: document.getElementById('shopDate').value, role: session.role, seller: s, palabas: pt, pabalik: bt, benta: tb, cash: c, variance: c - tb });
+  const tb = bt + c;
+  const v = tb - pt;
+  cloudDB.shop_logs.push({ date: document.getElementById('shopDate').value, role: session.role, seller: s, palabas: pt, pabalik: bt, benta: tb, cash: c, variance: v });
   await pushToCloud();
   alert("Na-save na sa Cloud!");
   document.getElementById('shopCashOnhand').value = '0';
@@ -836,6 +892,36 @@ async function deleteItem(id) {
 async function updateItem(id) {
   const it = cloudDB.items.find(x => x.id === id);
   it.name = document.getElementById(`en-${id}`).value.trim() || it.name;
+  it.sell_price = parseFloat(document.getElementById(`ep-${id}`).value || 0);
+  it.pabalik_price = parseFloat(document.getElementById(`epab-${id}`).value || 0);
+  it.labor_rate = parseFloat(document.getElementById(`el-${id}`).value || 0);
+  it.stock_qty = parseInt(document.getElementById(`es-${id}`).value || 0);
+  await pushToCloud();
+  alert("Item Updated sa Cloud!");
+  renderAll();
+}
+
+async function resetShopItemsPreset() {
+  if (!confirm("I-load ang 9 Shop Preset Items (Small, Medium, Large, XL, Terno Small/Med/Large, #2, #4)?")) return;
+  cloudDB.items = JSON.parse(JSON.stringify(DEFAULT_ITEMS));
+  await pushToCloud();
+  renderAll();
+}`).value.trim() || it.name;
+  it.sell_price = parseFloat(document.getElementById(`ep-${id}`).value || 0);
+  it.pabalik_price = parseFloat(document.getElementById(`epab-${id}`).value || 0);
+  it.labor_rate = parseFloat(document.getElementById(`el-${id}`).value || 0);
+  it.stock_qty = parseInt(document.getElementById(`es-${id}`).value || 0);
+  await pushToCloud();
+  alert("Item Updated sa Cloud!");
+  renderAll();
+}
+
+async function resetShopItemsPreset() {
+  if (!confirm("I-load ang 9 Shop Preset Items (Small, Medium, Large, XL, Terno Small/Med/Large, #2, #4)?")) return;
+  cloudDB.items = JSON.parse(JSON.stringify(DEFAULT_ITEMS));
+  await pushToCloud();
+  renderAll();
+}`).value.trim() || it.name;
   it.sell_price = parseFloat(document.getElementById(`ep-${id}`).value || 0);
   it.labor_rate = parseFloat(document.getElementById(`el-${id}`).value || 0);
   it.stock_qty = parseInt(document.getElementById(`es-${id}`).value || 0);
