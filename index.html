@@ -798,42 +798,86 @@ function closePayslip() { document.getElementById('payslipModal').style.display 
 function printPayslip() { window.print(); }
 
 function downloadPayslipImg() {
-  if (!currentPayslip) return;
+  if (!currentPayslip) return alert("Walang napiling resibo.");
   const c = currentPayslip;
-  const items = c.breakdown && c.breakdown.length > 0 ? c.breakdown : [{ name: 'Total Production', qty: c.pcs, rate: 0, total: c.labor }];
+  const items = (c.breakdown && c.breakdown.length > 0) ? c.breakdown : [{ name: 'Total Production', qty: c.pcs, rate: 0, total: c.labor }];
   const canvas = document.createElement('canvas');
-  const h = 260 + (items.length * 28);
-  canvas.width = 480; canvas.height = h;
+  const h = 280 + (items.length * 30);
+  canvas.width = 480;
+  canvas.height = h;
   const ctx = canvas.getContext('2d');
-  ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, 480, h);
-  ctx.strokeStyle = '#1e3a8a'; ctx.lineWidth = 4; ctx.strokeRect(12, 12, 456, h - 24);
-  ctx.fillStyle = '#1e3a8a'; ctx.font = 'bold 22px sans-serif'; ctx.textAlign = 'center';
+
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, 480, h);
+  ctx.strokeStyle = '#1e3a8a';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(12, 12, 456, h - 24);
+
+  ctx.fillStyle = '#1e3a8a';
+  ctx.font = 'bold 22px sans-serif';
+  ctx.textAlign = 'center';
   ctx.fillText(cloudDB.settings.shop_name || 'GARMENTSPRO SHOP', 240, 50);
-  ctx.fillStyle = '#64748b'; ctx.font = 'bold 13px sans-serif';
+
+  ctx.fillStyle = '#64748b';
+  ctx.font = 'bold 13px sans-serif';
   ctx.fillText('PAYSLIP / RESIBO NG SAHOD', 240, 72);
-  ctx.textAlign = 'left'; ctx.fillStyle = '#0f172a'; ctx.font = '15px sans-serif';
+
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#0f172a';
+  ctx.font = '15px sans-serif';
   ctx.fillText('Mananahi: ' + c.worker, 30, 110);
   ctx.fillText('Petsa: ' + c.date, 30, 134);
-  ctx.beginPath(); ctx.moveTo(30, 150); ctx.lineTo(450, 150); ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 1; ctx.stroke();
-  let y = 176;
+  ctx.fillText('Encoded By: ' + (c.by || '-'), 30, 158);
+
+  ctx.beginPath();
+  ctx.moveTo(30, 174);
+  ctx.lineTo(450, 174);
+  ctx.strokeStyle = '#cbd5e1';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+
+  let y = 202;
   items.forEach(it => {
-    ctx.fillStyle = '#1e293b'; ctx.font = '14px sans-serif';
+    ctx.fillStyle = '#1e293b';
+    ctx.font = '14px sans-serif';
     ctx.fillText(it.name + ' (' + it.qty + ' pcs)', 30, y);
     ctx.textAlign = 'right';
     ctx.fillText(fmt(it.total), 450, y);
     ctx.textAlign = 'left';
-    y += 28;
+    y += 30;
   });
-  ctx.beginPath(); ctx.moveTo(30, y); ctx.lineTo(450, y); ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2; ctx.stroke();
-  y += 32;
-  ctx.font = 'bold 18px sans-serif'; ctx.fillStyle = '#0f172a';
+
+  ctx.beginPath();
+  ctx.moveTo(30, y);
+  ctx.lineTo(450, y);
+  ctx.strokeStyle = '#0f172a';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  y += 34;
+  ctx.font = 'bold 18px sans-serif';
+  ctx.fillStyle = '#0f172a';
   ctx.fillText('TOTAL SAHOD:', 30, y);
-  ctx.textAlign = 'right'; ctx.fillStyle = '#16a34a'; ctx.font = 'bold 22px sans-serif';
+  ctx.textAlign = 'right';
+  ctx.fillStyle = '#16a34a';
+  ctx.font = 'bold 22px sans-serif';
   ctx.fillText(fmt(c.labor), 450, y);
-  const a = document.createElement('a');
-  a.href = canvas.toDataURL('image/png');
-  a.download = 'Payslip_' + c.worker + '_' + c.date + '.png';
-  a.click();
+
+  const fileName = 'Payslip_' + String(c.worker).replace(/[^a-zA-Z0-9]/g, '_') + '_' + c.date + '.png';
+  canvas.toBlob(function(blob) {
+    if (!blob) return alert("Error generating image.");
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.style.display = 'none';
+    a.href = url;
+    a.download = fileName;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => {
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }, 1000);
+  }, 'image/png');
 }
 
 initLockScreen();
