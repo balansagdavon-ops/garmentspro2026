@@ -540,17 +540,11 @@ async function deleteTelaLog(idx) {
   renderAll();
 }
 
-function exportTelaCSV() { let csv = "Type,Kilo,PCS,Date,Time,By,Price,Total
-"; cloudDB.tela_logs.forEach(t => { csv += `${t.type},${t.kilo||0},${t.pcs||0},${t.date},${t.time||""},${t.by||""},${t.price||0},${t.total||0}
-`; }); const blob = new Blob([csv], {type: "text/csv"}); const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `Tela_Inventory_${today}.csv`; a.click(); },${t.kilo||0},${t.pcs||0},${t.date},${t.time||""},${t.by||""},${t.price||0},${t.total||0}
-`; }); const blob = new Blob([csv], {type: "text/csv"}); const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `Tela_Inventory_${today}.csv`; a.click(); },${t.kilo||0},${t.pcs||0},${t.date},${t.time||''},${t.by||''},${t.price||0},${t.total||0}
-`;
-  });
-  const blob = new Blob([csv], {type: 'text/csv'});
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = `Tela_Inventory_${today}.csv`;
-  a.click();
+function exportTelaCSV() {
+  let csv = "Type,Kilo,PCS,Date,Time,By,Price,Total\n";
+  cloudDB.tela_logs.forEach(t => { csv += [t.type, t.kilo||0, t.pcs||0, t.date, t.time||"", t.by||"", t.price||0, t.total||0].join(",") + "\n"; });
+  const blob = new Blob([csv], {type: "text/csv"});
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "Tela_Inventory_" + today + ".csv"; a.click();
 }
 
 function calcCosting() {
