@@ -787,9 +787,10 @@ function openPayslip(idx) {
   document.getElementById('psBy').innerText = c.by || '-';
   document.getElementById('psTotalSahod').innerText = fmt(c.labor);
   const items = c.breakdown && c.breakdown.length > 0 ? c.breakdown : [{ name: 'Total Production', qty: c.pcs, rate: 0, total: c.labor }];
-  document.getElementById('psItemsBody').innerHTML = items.map(x =>
-    el('tr', '', el('td', '', x.name + (x.rate ? ' (@₱' + x.rate + ')' : '')) + el('td', '', x.qty) + el('td', '', el('strong', '', fmt(x.total))))
+    document.getElementById('psItemsBody').innerHTML = items.map(x => 
+    `<tr><td>${x.name}${x.rate ? ' (@₱' + x.rate + ')' : ''}</td><td>${x.qty}</td><td><strong>${fmt(x.total)}</strong></td></tr>`
   ).join('');
+
   document.getElementById('payslipModal').style.display = 'flex';
 }
 
